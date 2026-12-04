@@ -2070,18 +2070,49 @@ kbd + kbd { margin-left: .2em; }
   display: none !important;
 }
 @media (max-width: 767px) {
-  /* phones: the card sits low, near the thumb, with its verbs under it, and
-     the folder picker drops to the bottom edge instead of the far top */
+  /* phones: the card fills the room above its verbs, so there is no void
+     over it and its edges stay put from card to card; the excerpt takes the
+     slack and the footer sits on the card's bottom edge. The folder picker
+     drops to the bottom edge instead of the far top. */
   #app.card-mode .card-view-area {
-    justify-content: flex-end !important;
-    padding-bottom: .75rem;
+    justify-content: stretch !important;
+    align-items: stretch !important;
+    padding: .75rem 1rem .5rem;
   }
+  #app.card-mode .triage-card {
+    flex: 1 1 auto;
+    min-height: 0;
+    max-width: none;
+    padding: 1.25rem;
+  }
+  #app.card-mode .triage-card-footer { margin-top: auto; }
+  #app.card-mode .card-action-row { margin-bottom: .5rem; }
   #app.card-mode .card-folder-bar {
     order: 1;
     padding-top: 0 !important;
   }
+  /* the verbs in two tiers: the buttons side by side and full width, in the
+     thumb's reach, then the swipe directions under the card's two edges */
   #app.card-mode .card-view-legend {
-    padding-bottom: .25rem !important;
+    display: grid !important;
+    grid-template-columns: 1fr 1fr;
+    grid-template-areas: "verbs verbs" "left right";
+    row-gap: .25rem;
+    padding-left: 1rem !important;
+    padding-right: 1rem !important;
+    padding-bottom: 0 !important;
+  }
+  #app.card-mode .card-view-legend > :first-child { grid-area: left; justify-self: start; margin-left: 0; }
+  #app.card-mode .card-view-legend > :last-child { grid-area: right; justify-self: end; margin-right: 0; }
+  #app.card-mode .card-view-legend > div {
+    grid-area: verbs;
+    gap: .5rem;
+  }
+  #app.card-mode .card-view-legend > div > .card-skip-btn,
+  #app.card-mode .card-view-legend > div > .card-star-btn {
+    flex: 1 1 0;
+    justify-content: center;
+    margin: 0 !important;
   }
 }
 @media (min-width: 768px) {
@@ -3039,14 +3070,6 @@ body[data-motion="reduce"] *::after {
 @media (max-width: 767.98px) {
   .card-view-legend.has-skip .card-listen-btn { display: none; }
   .card-view-legend.has-skip .card-star-btn { margin-right: 0 !important; }
-}
-@media (max-width: 359px) {
-  /* 320px with four verbs: Star keeps its glyph and its name for AT */
-  .card-view-legend.has-skip .card-star-label {
-    position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0);
-  }
-  .card-view-legend.has-skip .card-star-btn { padding: .25rem .6rem; }
-  .card-view-legend.has-skip { padding-left: .9rem !important; padding-right: .9rem !important; }
 }
 
 /* keep "9 min" and the date on one line when the byline wraps */
