@@ -40,6 +40,13 @@ var helperFunctions = {
 
 // h/l walk this list; j/k act on whichever column is current.
 var keyColumns = ['feeds', 'items', 'article']
+var keyColumnIds = {feeds: 'col-feed-list', items: 'col-item-list', article: 'col-item'}
+// whether the layout is showing a column right now (the responsive rules
+// hide some at tablet and phone widths)
+function columnVisible(name) {
+  var el = document.getElementById(keyColumnIds[name])
+  return !!el && el.getClientRects().length > 0
+}
 var shortcutFunctions = {
   openItemLink: function() {
     var link = vm.itemSelectedDetails && safeLink(vm.itemSelectedDetails.link)
@@ -106,6 +113,20 @@ var shortcutFunctions = {
     vm.keyColumnShown = true
     var next = keyColumns[keyColumns.indexOf(vm.keyColumn) + direction]
     if (!next) return
+    // At tablet and phone widths a column can be hidden (#211). Moving onto
+    // one shows it the way the back buttons and a tap would, rather than
+    // putting the marker somewhere nobody can see.
+    if (!columnVisible(next)) {
+      if (next === 'feeds') {
+        vm.closeArticle()
+        vm.feedSelected = null
+      } else if (next === 'items') {
+        // back from the article, or on from the feed list (All Feeds when
+        // no feed is chosen, as a fresh phone opens)
+        vm.closeArticle()
+        if (vm.feedSelected === null) vm.feedSelected = ''
+      }
+    }
     if (next === 'article' && vm.itemSelected == null) {
       // nothing open: reopen the article last closed, else open the first,
       // and step into it
