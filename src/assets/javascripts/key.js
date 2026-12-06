@@ -47,6 +47,20 @@ function columnVisible(name) {
   var el = document.getElementById(keyColumnIds[name])
   return !!el && el.getClientRects().length > 0
 }
+// Opening an article (j/k, a tap) or picking a feed can hide the column the
+// marker is on. Before acting, move the marker to the nearest column that is
+// showing, preferring the one to its right, so keys act on what's on screen.
+function syncKeyColumn() {
+  if (columnVisible(vm.keyColumn)) return
+  var i = keyColumns.indexOf(vm.keyColumn)
+  for (var d = 1; d < keyColumns.length; d++) {
+    var right = keyColumns[i + d], left = keyColumns[i - d]
+    if (right && columnVisible(right)) { vm.keyColumn = right; return }
+    if (left && columnVisible(left)) { vm.keyColumn = left; return }
+  }
+}
+// the feed h left on the way back to the feed list, so l returns to it
+var feedBeforeBack = ''
 var shortcutFunctions = {
   openItemLink: function() {
     var link = vm.itemSelectedDetails && safeLink(vm.itemSelectedDetails.link)
@@ -95,6 +109,7 @@ var shortcutFunctions = {
     shortcutFunctions.stepInColumn(-1, event)
   },
   stepInColumn(direction, event) {
+    syncKeyColumn()
     if (vm.keyColumn === 'feeds') {
       vm.navigateToFeed(direction)
     } else if (vm.keyColumn === 'article' && vm.itemSelected != null && !vm.itemUnavailable) {
@@ -111,6 +126,7 @@ var shortcutFunctions = {
   },
   moveColumn(direction) {
     vm.keyColumnShown = true
+    syncKeyColumn()
     var next = keyColumns[keyColumns.indexOf(vm.keyColumn) + direction]
     if (!next) return
     // At tablet and phone widths a column can be hidden (#211). Moving onto
@@ -119,12 +135,13 @@ var shortcutFunctions = {
     if (!columnVisible(next)) {
       if (next === 'feeds') {
         vm.closeArticle()
+        feedBeforeBack = vm.feedSelected
         vm.feedSelected = null
       } else if (next === 'items') {
-        // back from the article, or on from the feed list (All Feeds when
-        // no feed is chosen, as a fresh phone opens)
+        // back from the article, or on from the feed list to the feed h
+        // left (All Feeds when none, as a fresh phone opens)
         vm.closeArticle()
-        if (vm.feedSelected === null) vm.feedSelected = ''
+        if (vm.feedSelected === null) vm.feedSelected = feedBeforeBack || ''
       }
     }
     if (next === 'article' && vm.itemSelected == null) {

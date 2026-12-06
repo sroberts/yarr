@@ -69,3 +69,38 @@ test('desk: h/l only move the marker; nothing opens or closes', async ({ page })
   await expect.poll(() => state(page)).toEqual({ column: 'feeds', visible: true })
   expect(await page.evaluate(() => [vm.itemSelected, vm.feedSelected])).toEqual([870002, ''])
 })
+
+test('tablet: j opens an article from the list, h comes back with the feed kept', async ({ page }) => {
+  await setup(page, 860)
+  await page.evaluate(() => { vm.feedSelected = 'feed:1'; vm.keyColumn = 'items'; vm.keyColumnShown = true })
+  await expect.poll(() => page.evaluate(() => vm.items.length)).toBe(3)
+  await page.keyboard.press('j')
+  await expect.poll(() => page.evaluate(() => vm.itemSelected)).toBe(870001)
+  await expect(page.locator(IDS.items)).toBeHidden()
+
+  await page.keyboard.press('h')
+  await expect.poll(() => state(page)).toEqual({ column: 'items', visible: true })
+  expect(await page.evaluate(() => [vm.itemSelected, vm.feedSelected])).toEqual([null, 'feed:1'])
+})
+
+test('phone: h to the feed list then l returns to the feed left', async ({ page }) => {
+  await setup(page, 390)
+  await page.evaluate(() => { vm.feedSelected = 'feed:1'; vm.keyColumn = 'items'; vm.keyColumnShown = true })
+  await page.keyboard.press('h')
+  await expect.poll(() => state(page)).toEqual({ column: 'feeds', visible: true })
+  await page.keyboard.press('l')
+  await expect.poll(() => state(page)).toEqual({ column: 'items', visible: true })
+  expect(await page.evaluate(() => vm.feedSelected)).toBe('feed:1')
+})
+
+test('phone: j on the feed list opens a feed; the next j opens an article, not another feed', async ({ page }) => {
+  await setup(page, 390)
+  await page.evaluate(() => { vm.feedSelected = null; vm.keyColumn = 'feeds'; vm.keyColumnShown = true })
+  await page.keyboard.press('j')
+  await expect.poll(() => page.evaluate(() => vm.feedSelected)).not.toBeNull()
+  await expect.poll(() => page.evaluate(() => vm.items.length)).toBe(3)
+  var feed = await page.evaluate(() => vm.feedSelected)
+  await page.keyboard.press('j')
+  await expect.poll(() => page.evaluate(() => vm.itemSelected)).toBe(870001)
+  expect(await page.evaluate(() => vm.feedSelected)).toBe(feed)
+})
