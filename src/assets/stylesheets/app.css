@@ -1761,15 +1761,32 @@ kbd + kbd { margin-left: .2em; }
 }
 
 /* pull-to-refresh */
+/* a zero-height anchor above the list: the spinner slides down over the
+   list on transform and opacity only, so pulling never reflows it (#127) */
 .pull-to-refresh {
+  position: relative;
+  z-index: 2;
   height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
   opacity: 0;
-  overflow: hidden;
+  transform: translateY(-2.5rem);
+  pointer-events: none;
+  transition: transform var(--duration, .2s) var(--ease, ease), opacity var(--duration, .2s) var(--ease, ease);
+  flex-shrink: 0;
+}
+.pull-to-refresh.pulling { transition: none; }
+
+.pull-to-refresh-puck {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: height var(--duration, .2s) var(--ease, ease), opacity var(--duration, .2s) var(--ease, ease);
-  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-control);
 }
 
 .pull-to-refresh-spinner {
