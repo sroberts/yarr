@@ -1259,10 +1259,19 @@ function rootComponent() { return {
         return ''
       }
     },
-    // the folder being triaged, for the zero state's sentence
+    // the feed or folder being triaged, for the zero state's sentence
     cardScopeName: function() {
-      var f = this.cardFolder && this.folders.find(function(x) { return String(x.id) === String(vm.cardFolder) })
+      var scope = String(this.cardFolder || '')
+      if (scope.indexOf('feed:') === 0) {
+        var feed = this.feedsById[scope.slice(5)]
+        return feed ? feed.title : 'this feed'
+      }
+      var f = scope && this.folders.find(function(x) { return String(x.id) === scope })
       return f ? f.title : 'your feeds'
+    },
+    // the selected feed, offered in triage's picker alongside the folders
+    cardFeed: function() {
+      return this.current.type == 'feed' && this.current.feed.id ? this.current.feed : null
     },
     cardUndoLabel: function() {
       if (!this.cardUndo) return ''
@@ -2690,10 +2699,11 @@ function rootComponent() { return {
       this.cardItems = []
       this.cardIndex = 0
       this.cardStats = { read: 0, instapaper: 0, kept: 0, starred: 0 }
-      // start in the folder being read, so triage continues where you are
+      // start in the feed or folder being read, so triage continues where
+      // you are: from a feed, that feed ("feed:<id>"); the picker widens it
       var cur = this.current
-      var folderId = cur.type == 'folder' ? cur.folder.id : (cur.type == 'feed' ? cur.feed.folder_id : null)
-      this.cardFolder = folderId ? String(folderId) : ''
+      if (cur.type == 'feed' && cur.feed.id) this.cardFolder = 'feed:' + cur.feed.id
+      else this.cardFolder = cur.type == 'folder' && cur.folder.id ? String(cur.folder.id) : ''
       this.cardLoading = true
       this._focusCardOnEnter = true
       this.loadCardItems(null)
@@ -2709,7 +2719,9 @@ function rootComponent() { return {
     },
     loadCardItems: function(afterId) {
       var query = { status: 'unread' }
-      if (this.cardFolder) query.folder_id = this.cardFolder
+      var scope = String(this.cardFolder || '')
+      if (scope.indexOf('feed:') === 0) query.feed_id = scope.slice(5)
+      else if (scope) query.folder_id = scope
       if (afterId) query.after = afterId
       api.items.list(query).then(function(data) {
         vm.cardItems = vm.cardItems.concat(data.list)
