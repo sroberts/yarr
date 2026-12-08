@@ -170,13 +170,14 @@
             <!-- card triage mode -->
             <div id="card-view" class="d-flex flex-column flex-grow-1 border-top" v-if="cardMode">
                 <!-- folder filter -->
-                <div class="card-view-hints card-folder-bar px-4 pt-2 pb-0 d-flex justify-content-center" v-if="folders.length">
+                <div class="card-view-hints card-folder-bar px-4 pt-2 pb-0 d-flex justify-content-center" v-if="folders.length || cardFeed">
                     <span class="card-folder-pick text-muted small">
                         <select class="card-folder-select"
                                 aria-label="Folder to triage"
                                 :value="cardFolder"
                                 @change="changeCardFolder($event.target.value)">
                             <option value="">All folders</option>
+                            <option v-if="cardFeed" :value="'feed:' + cardFeed.id">{{ cardFeed.title }}</option>
                             <option v-for="folder in folders" :value="folder.id">{{ folder.title }}</option>
                         </select>
                     </span>
