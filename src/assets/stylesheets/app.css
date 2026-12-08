@@ -2347,9 +2347,14 @@ kbd + kbd { margin-left: .2em; }
     order: 1;
     padding-top: 0 !important;
   }
-  /* the verbs in two tiers: the buttons side by side and full width, in the
-     thumb's reach, then the swipe directions under the card's two edges */
   #app.card-mode .card-view-legend {
+    padding-bottom: .25rem !important;
+  }
+  /* With Instapaper on, four verbs crowd one row, so they go in two tiers:
+     Not now and Star side by side and full width, in the thumb's reach, then
+     the swipe directions under the card's two edges. Without it, three fit
+     the one row as they are. */
+  #app.card-mode .card-view-legend.has-skip {
     display: grid !important;
     grid-template-columns: 1fr 1fr;
     grid-template-areas: "verbs verbs" "left right";
@@ -2358,14 +2363,14 @@ kbd + kbd { margin-left: .2em; }
     padding-right: 1rem !important;
     padding-bottom: 0 !important;
   }
-  #app.card-mode .card-view-legend > :first-child { grid-area: left; justify-self: start; margin-left: 0; }
-  #app.card-mode .card-view-legend > :last-child { grid-area: right; justify-self: end; margin-right: 0; }
-  #app.card-mode .card-view-legend > div {
+  #app.card-mode .card-view-legend.has-skip > :first-child { grid-area: left; justify-self: start; margin-left: 0; }
+  #app.card-mode .card-view-legend.has-skip > :last-child { grid-area: right; justify-self: end; margin-right: 0; }
+  #app.card-mode .card-view-legend.has-skip > div {
     grid-area: verbs;
     gap: .5rem;
   }
-  #app.card-mode .card-view-legend > div > .card-skip-btn,
-  #app.card-mode .card-view-legend > div > .card-star-btn {
+  #app.card-mode .card-view-legend.has-skip > div > .card-skip-btn,
+  #app.card-mode .card-view-legend.has-skip > div > .card-star-btn {
     flex: 1 1 0;
     justify-content: center;
     margin: 0 !important;
