@@ -54,3 +54,25 @@ test('toast actions share one accent-on-toast colour; the Instapaper pill takes 
   expect(sync).toBe(token)
   expect(pill).toBe('rgb(17, 18, 20)')
 })
+
+test('disabled controls take one of two tokens: labelled .7, icon-only .4', async ({ page }) => {
+  await page.goto('/')
+  await page.waitForFunction(() => window.vm)
+  const o = await page.evaluate(() => {
+    const make = (tag, cls, wrap) => {
+      const el = document.createElement(tag); el.className = cls; el.disabled = true; el.textContent = 'x'
+      let host = el
+      if (wrap) { host = document.createElement('div'); host.className = wrap; host.appendChild(el) }
+      document.body.appendChild(host); const v = getComputedStyle(el).opacity; host.remove(); return v
+    }
+    return {
+      btn: make('button', 'btn btn-default'),
+      toolbar: make('button', 'toolbar-item'),
+      menu: make('button', 'dropdown-item'),
+      readerNav: make('button', 'reader-nav-btn'),
+      segmented: make('button', '', 'segmented'),
+      listen: make('button', 'card-listen-btn'),
+    }
+  })
+  expect(o).toEqual({ btn: '0.7', toolbar: '0.7', menu: '0.7', readerNav: '0.7', segmented: '0.4', listen: '0.4' })
+})

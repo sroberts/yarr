@@ -96,6 +96,12 @@ html {
   /* ink, not white, on it: white on #FF6600 is 2.9:1, this is about 7:1 */
   --on-instapaper: #111214;
 
+  /* disabled controls: a labelled control (text, or text and icon) dims to
+     .7 in graphite, which clears 3:1 in both themes; an icon-only control's
+     glyph already rests in graphite, so it dims further to read as off */
+  --disabled-opacity: .7;
+  --disabled-opacity-icon: .4;
+
   /* the offline banner's strip; the columns give up this much while it shows */
   --offline-banner-h: 1.75rem;
 
@@ -804,7 +810,7 @@ select.form-control:not([multiple]):not([size]) {
    (Open Link with nothing to open) says the same thing */
 .toolbar-item.disabled {
   color: var(--text-secondary);
-  opacity: 0.7;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -1222,9 +1228,6 @@ select.form-control:not([multiple]):not([size]) {
 }
 /* nothing to do (e.g. "Mark all read" with no unread): visible but inert */
 .dropdown-item:disabled {
-  color: var(--text-secondary);
-  opacity: .5;
-  cursor: default;
   pointer-events: none;
 }
 
@@ -1237,7 +1240,7 @@ select.form-control:not([multiple]):not([size]) {
 .dropdown-item[aria-disabled="true"],
 .dropdown-item.disabled {
   color: var(--text-secondary);
-  opacity: 0.7;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -2143,7 +2146,7 @@ kbd + kbd { margin-left: .2em; }
 }
 .card-listen-btn:disabled {
   /* the icon already rests in graphite; .7 of it read as still live */
-  opacity: .4;
+  opacity: var(--disabled-opacity-icon);
 }
 /* the image's hover text or alt (xkcd keeps its joke there) as a quiet caption */
 .triage-card-caption {
@@ -2445,7 +2448,7 @@ kbd + kbd { margin-left: .2em; }
   cursor: pointer;
 }
 .reader-nav-btn:disabled {
-  opacity: .45;
+  opacity: var(--disabled-opacity);
   cursor: default;
 }
 /* the keep verbs between Previous and Next: square 44px icon targets */
@@ -3217,7 +3220,7 @@ body[data-motion="reduce"] *::after {
 }
 @media (hover: hover) { .segmented > button:hover { background: var(--surface-hover); } }
 .segmented > button.active { background: var(--ink-select); color: var(--on-ink-select); }
-.segmented > button:disabled { opacity: .4; cursor: not-allowed; }
+.segmented > button:disabled { opacity: var(--disabled-opacity-icon); cursor: not-allowed; }
 .segmented > button:disabled:hover { background: transparent; }
 .segmented > button:focus-visible { outline: var(--focus-width, 2px) solid var(--focus-ring); outline-offset: calc(var(--focus-width, 2px) * -1); }
 .segmented-value { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
