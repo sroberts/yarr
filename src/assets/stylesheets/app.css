@@ -98,7 +98,9 @@ html {
 
   /* disabled controls: a labelled control (text, or text and icon) dims to
      .7 in graphite, which clears 3:1 in both themes; an icon-only control's
-     glyph already rests in graphite, so it dims further to read as off */
+     glyph already rests in graphite, so it dims further to read as off.
+     The one exception is the sync chip's Retry on the dark toast, which
+     fades its --on-toast colour instead of the whole button. */
   --disabled-opacity: .7;
   --disabled-opacity-icon: .4;
 
@@ -803,8 +805,8 @@ select.form-control:not([multiple]):not([size]) {
 
 /* Disabled controls: opacity .4 composited to 2.5:1 in light and 3.4:1 in dark
    — below the 3:1 non-text floor on one side and visibly unequal across the
-   two themes. A tertiary-text color plus a lighter dim reads as "off" in both
-   and clears the floor in both. */
+   two themes. Graphite (--text-secondary) at --disabled-opacity reads as
+   "off" in both and clears the floor in both. */
 .toolbar-item:disabled,
 /* anchors can't carry :disabled — the class is how a link-shaped control
    (Open Link with nothing to open) says the same thing */
@@ -1226,10 +1228,6 @@ select.form-control:not([multiple]):not([size]) {
 .dropdown-item.text-muted {
   color: var(--text-secondary);
 }
-/* nothing to do (e.g. "Mark all read" with no unread): visible but inert */
-.dropdown-item:disabled {
-  pointer-events: none;
-}
 
 /* A menu item can be unavailable for the same reason a toolbar button is (an
    item that ships content but no link), so it gets the same treatment — same
@@ -1244,8 +1242,10 @@ select.form-control:not([multiple]):not([size]) {
   cursor: not-allowed;
 }
 
-/* aria-disabled ("No unread" in the feed menus) stays focusable, so the
+/* nothing to do (e.g. "Mark all read" with no unread): visible but inert.
+   aria-disabled ("No unread" in the feed menus) stays focusable, so the
    pointer is all that's blocked */
+.dropdown-item:disabled,
 .dropdown-item[aria-disabled="true"],
 .dropdown-item.disabled {
   pointer-events: none;
@@ -3220,7 +3220,9 @@ body[data-motion="reduce"] *::after {
 }
 @media (hover: hover) { .segmented > button:hover { background: var(--surface-hover); } }
 .segmented > button.active { background: var(--ink-select); color: var(--on-ink-select); }
-.segmented > button:disabled { opacity: var(--disabled-opacity-icon); cursor: not-allowed; }
+.segmented > button:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
+/* the Auto refresh stepper's buttons are glyphs alone */
+.segmented-stepper > button:disabled { opacity: var(--disabled-opacity-icon); }
 .segmented > button:disabled:hover { background: transparent; }
 .segmented > button:focus-visible { outline: var(--focus-width, 2px) solid var(--focus-ring); outline-offset: calc(var(--focus-width, 2px) * -1); }
 .segmented-value { color: var(--text-secondary); font-variant-numeric: tabular-nums; }

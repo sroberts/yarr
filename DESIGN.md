@@ -312,7 +312,7 @@ Unread, Starred, All, Triage at the head of the feed sidebar, named in text wher
 
 ### Buttons
 - **Toolbar icon:** transparent, 3px corner, `0.25rem 0.5rem`; hover grey under a real pointer; disabled = graphite at 0.7 opacity.
-- **Disabled:** two strengths, one per kind of control. A labelled control (buttons, toolbar and menu items, the reader's Previous/Next) dims to `--disabled-opacity` (0.7), in graphite where it has no fill of its own, which clears 3:1 in both themes. An icon-only control (the Settings steppers, triage Listen) rests in graphite already, so it dims to `--disabled-opacity-icon` (0.4) to read as off.
+- **Disabled:** two strengths, one per kind of control. A labelled control (buttons, toolbar and menu items, the reader's Previous/Next) dims to `--disabled-opacity` (0.7), in graphite where it has no fill of its own, which clears 3:1 in both themes. An icon-only control (the Auto refresh stepper, triage Listen) rests in graphite already, so it dims to `--disabled-opacity-icon` (0.4) to read as off.
 - **Default:** slip white, strong edge, 4px corner; pressed = hover grey.
 - **Star (triage):** the one triage verb without a gesture, so it is a labelled button drawn in the filing colour (1px filing border, filing text, slip white ground).
 - **Segmented toggle (settings):** a strong-edge track of equal segments with subtle dividers, 36px at a desk and 44px on touch; the active segment inverts to ink.

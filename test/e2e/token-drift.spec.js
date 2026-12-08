@@ -78,8 +78,9 @@ test('disabled controls take one of two tokens: labelled .7, icon-only .4', asyn
       menu: make('button', 'dropdown-item'),
       readerNav: make('button', 'reader-nav-btn'),
       segmented: make('button', '', 'segmented'),
+      stepper: make('button', '', 'segmented segmented-stepper'),
       listen: make('button', 'card-listen-btn'),
     }
   })
-  expect(o).toEqual({ btn: '0.7', toolbar: '0.7', menu: '0.7', readerNav: '0.7', segmented: '0.4', listen: '0.4' })
+  expect(o).toEqual({ btn: '0.7', toolbar: '0.7', menu: '0.7', readerNav: '0.7', segmented: '0.7', stepper: '0.4', listen: '0.4' })
 })
