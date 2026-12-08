@@ -19,8 +19,6 @@ kbd {
   padding: .15rem .4rem;
   font-family: var(--font-mono);
   font-size: .85em;
-  color: #fff;
-  background: #22262a;
   border-radius: .2rem;
 }
 

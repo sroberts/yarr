@@ -93,6 +93,8 @@ html {
 
   /* the single fixed brand action color (Instapaper), both themes */
   --instapaper: #FF6600;
+  /* ink, not white, on it: white on #FF6600 is 2.9:1, this is about 7:1 */
+  --on-instapaper: #111214;
 
   /* the offline banner's strip; the columns give up this much while it shows */
   --offline-banner-h: 1.75rem;
@@ -111,6 +113,9 @@ html {
   --surface-hover: #E9EBE8;
   --border-subtle: #E2E4E1;
   --border-strong: #C6C9C5;
+  /* text fields and selects: their edge is what shows where to type, so it
+     clears the 3:1 non-text floor (3.4:1 base, 3.2:1 box, 3.0:1 raised) */
+  --field-edge: #878C86;
   --text-primary: #1B1C1E;   /* 15.9:1 on the box — AAA */
   --text-secondary: #4B4F55; /* 7.7:1 box — AAA */
   --text-tertiary: #62666C;  /* 5.8:1 base, 5.1:1 raised, 4.8:1 hover — AA */
@@ -152,6 +157,8 @@ html {
   --surface-hover: #2A2E33;
   --border-subtle: #2C3035;
   --border-strong: #3F444A;
+  /* 3.6:1 base, 4.0:1 box, 3.3:1 raised */
+  --field-edge: #70767D;
   --text-primary: #E9EAEC;   /* 15.1:1 on the box — AAA */
   --text-secondary: #AFB3B9; /* 8.6:1 box — AAA */
   --text-tertiary: #959AA2;  /* 5.9:1 base, 5.4:1 raised, 4.8:1 hover — AA */
@@ -216,6 +223,9 @@ body {
   /* Selected list rows (feeds, articles): a soft filing-colour tint under
      primary text. Declared on body so it resolves the selected accent. */
   --selected-bg: color-mix(in oklab, var(--accent) var(--selected-mix), var(--surface-base));
+  /* an action on a toast (Undo, Retry): the accent lightened toward white
+     so it reads on the toast's dark pill */
+  --accent-on-toast: color-mix(in oklab, var(--accent) 65%, white);
   /* The two small steps under --text-small (meta lines, captions), in
      proportion to the body size, so the Outpost theme's sizes carry them;
      on body for the same reason (they resolve its --text-base). */
@@ -776,12 +786,9 @@ select.form-control:not([multiple]):not([size]) {
   border-radius: var(--radius-control);
   line-height: 1;
   color: inherit;
-
   text-align: center;
   vertical-align: middle;
-  border-radius: var(--radius-control);
   cursor: pointer;
-  color: inherit;
 }
 
 .toolbar-item:focus {
@@ -2166,7 +2173,7 @@ kbd + kbd { margin-left: .2em; }
   align-items: center;
   margin-top: 0.75rem;
   padding-top: 0.5rem;
-  border-top: var(--border-width, 1px) solid rgba(128,128,128,0.1);
+  border-top: var(--border-width, 1px) solid var(--border-subtle);
   font-size: var(--text-meta);
   /* Muted but legible — 0.35 opacity was well below AA (detector-flagged). */
   color: var(--text-tertiary);
@@ -2197,8 +2204,7 @@ kbd + kbd { margin-left: .2em; }
 
 .card-action-pill.action-instapaper {
   background: var(--instapaper);
-  /* ink, not white: white on #FF6600 is 2.9:1, ink is about 7:1 */
-  color: #111214;
+  color: var(--on-instapaper);
 }
 
 .card-action-pill.action-read {
@@ -2541,8 +2547,7 @@ kbd + kbd { margin-left: .2em; }
   border: none;
   border-radius: var(--radius);
   background: transparent;
-  /* the toast is always dark; lighten the chosen accent for legibility on it */
-  color: color-mix(in oklab, var(--accent), white 35%);
+  color: var(--accent-on-toast);
   font-weight: 600;
   font-size: var(--text-small);
   cursor: pointer;
@@ -2780,9 +2785,7 @@ body[data-motion="reduce"] *::after {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  /* Lighten the accent toward white for legibility on the always-dark pill,
-     matching the swipe undo button. */
-  color: color-mix(in srgb, var(--accent) 65%, white);
+  color: var(--accent-on-toast);
 }
 /* Outbox chip: writes waiting to reach the server. Same dark pill as the
    toasts, but it stays until they're saved; Retry sends them now. */
@@ -2808,10 +2811,10 @@ body[data-motion="reduce"] *::after {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  color: color-mix(in srgb, var(--accent) 65%, white);
+  color: var(--accent-on-toast);
 }
 .sync-chip-btn:disabled {
-  color: rgba(255, 255, 255, .6);
+  color: color-mix(in srgb, var(--on-toast) 60%, transparent);
   cursor: default;
 }
 .sync-chip-btn:focus-visible {
