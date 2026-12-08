@@ -1540,6 +1540,13 @@ function rootComponent() { return {
       tmp.insertAdjacentHTML('afterbegin', html || '')
       return (tmp.textContent || tmp.innerText || '').trim()
     },
+    // Media descriptions arrive as sanitized HTML (plain-text ones are turned
+    // into HTML by the parser, so ' becomes &#39;). Captions and alt text
+    // show them as text: decode in an inert document so nothing loads.
+    htmlText: function(html) {
+      if (!html) return ''
+      return (new DOMParser().parseFromString(html, 'text/html').body.textContent || '').trim()
+    },
     speakArticle: function() {
       var det = this.itemSelectedDetails
       if (!det) return

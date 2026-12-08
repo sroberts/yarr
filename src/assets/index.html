@@ -759,8 +759,8 @@
                     <div v-if="!itemSelectedReadability">
                         <div v-if="contentImages.length">
                             <figure v-for="media in contentImages">
-                                <img :src="media.url" :alt="media.description || ''" loading="lazy">
-                                <figcaption v-if="media.description">{{ media.description }}</figcaption>
+                                <img :src="media.url" :alt="htmlText(media.description)" loading="lazy">
+                                <figcaption v-if="htmlText(media.description)">{{ htmlText(media.description) }}</figcaption>
                             </figure>
                         </div>
                         <audio class="w-100" controls v-for="media in contentAudios" :src="media.url"></audio>
