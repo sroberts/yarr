@@ -84,3 +84,26 @@ test('disabled controls take one of two tokens: labelled .7, icon-only .4', asyn
   })
   expect(o).toEqual({ btn: '0.7', toolbar: '0.7', menu: '0.7', readerNav: '0.7', segmented: '0.7', stepper: '0.4', listen: '0.4' })
 })
+
+test('phone: a disabled Previous drops its arrow but keeps its room', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await page.waitForFunction(() => window.vm)
+  await page.evaluate(() => {
+    var list = [1, 2].map(function (n) {
+      return { id: 891000 + n, feed_id: 1, title: 'Nav ' + n, status: 'read', link: 'https://example.com/' + n, content: '<p>x</p>', media_links: [], date: new Date().toISOString() }
+    })
+    api.items.list = function () { return Promise.resolve({ list: list, has_more: false }) }
+    api.items.get = function (id) { return Promise.resolve(list.find(function (i) { return i.id == id })) }
+    api.items.update = function () { return Promise.resolve() }
+    vm.feedSelected = ''
+    return vm.$nextTick().then(function () { return vm.refreshItems(false) }).then(function () { vm.itemSelected = 891001 })
+  })
+  const prev = page.locator('.reader-nav-btn', { hasText: 'Previous' })
+  const next = page.locator('.reader-nav-btn', { hasText: 'Next' })
+  await expect(prev).toBeDisabled()
+  await expect(next).toBeEnabled()
+  const vis = (loc) => loc.locator('.icon').evaluate((el) => [getComputedStyle(el).visibility, el.getBoundingClientRect().width > 0])
+  expect(await vis(prev)).toEqual(['hidden', true])
+  expect(await vis(next)).toEqual(['visible', true])
+})

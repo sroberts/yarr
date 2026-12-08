@@ -2451,6 +2451,9 @@ kbd + kbd { margin-left: .2em; }
   opacity: var(--disabled-opacity);
   cursor: default;
 }
+/* a second cue beside the dim: at the first or last article the arrow goes,
+   keeping its room so the label and Next don't shift */
+.reader-nav-btn:disabled .icon { visibility: hidden; }
 /* the keep verbs between Previous and Next: square 44px icon targets */
 .reader-nav-verbs { display: flex; align-items: center; }
 .reader-nav-icon { justify-content: center; width: 44px; padding: 0; }
