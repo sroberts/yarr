@@ -1005,7 +1005,7 @@ select.form-control:not([multiple]):not([size]) {
   padding: 0.05rem 0.35rem;
   border: var(--edge-width, 1px) solid var(--text-tertiary);
   border-radius: var(--radius-control);
-  /* drop the base kbd's dark key: pencil on near-black read at 2.6:1 */
+  /* an outlined cap in pencil, no fill */
   background: transparent;
   color: var(--text-tertiary);
 }
@@ -1499,8 +1499,8 @@ a {
 }
 
 /* One key cap everywhere a key is named (the sheet, empty states, hints):
-   outlined in the theme rather than base.css's fixed dark key, which
-   vanished into the dark theme's panels. The outline uses the tertiary text
+   outlined in the theme rather than a fixed dark key, which vanished into
+   the dark theme's panels. The outline uses the tertiary text
    colour so the cap's edge clears 3:1 against its surface. */
 kbd {
   display: inline-block;
@@ -2821,7 +2821,7 @@ body[data-motion="reduce"] *::after {
   cursor: default;
 }
 .sync-chip-btn:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--on-toast);
   outline-offset: -2px;
 }
 /* lists and reader: floating where the toast sits, stepping up over a toast
@@ -2862,14 +2862,14 @@ body[data-motion="reduce"] *::after {
 .toast-kbd {
   margin-left: .4rem;
   padding: 0 .3rem;
-  border: 1px solid rgba(255, 255, 255, .35);
+  border: 1px solid color-mix(in srgb, var(--on-toast) 35%, transparent);
   border-radius: var(--radius-control);
   background: none;
-  color: rgba(255, 255, 255, .8);
+  color: color-mix(in srgb, var(--on-toast) 80%, transparent);
   font: 600 max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .7))/1.4 var(--font-sans);
 }
 .app-toast-btn:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--on-toast);
   outline-offset: 2px;
   border-radius: var(--radius-control);
 }

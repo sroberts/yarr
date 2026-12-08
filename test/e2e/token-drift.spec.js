@@ -15,7 +15,7 @@ function contrast(a, b) {
 }
 
 for (const theme of ['light', 'dark']) {
-  test(`${theme}: a text field's edge clears 3:1 on the base and the box`, async ({ page }) => {
+  test(`${theme}: a text field's edge clears 3:1 on the base, the box and raised`, async ({ page }) => {
     await page.goto('/')
     await page.waitForFunction(() => window.vm)
     const c = await page.evaluate((theme) => {
@@ -27,12 +27,13 @@ for (const theme of ['light', 'dark']) {
       const probe = document.createElement('div')
       document.body.appendChild(probe)
       const bg = (v) => { probe.style.background = 'var(' + v + ')'; return getComputedStyle(probe).backgroundColor }
-      const out = { edge: getComputedStyle(input).borderTopColor, base: bg('--surface-base'), box: bg('--surface-box') }
+      const out = { edge: getComputedStyle(input).borderTopColor, base: bg('--surface-base'), box: bg('--surface-box'), raised: bg('--surface-raised') }
       input.remove(); probe.remove()
       return out
     }, theme)
     expect(contrast(c.edge, c.base)).toBeGreaterThanOrEqual(3)
     expect(contrast(c.edge, c.box)).toBeGreaterThanOrEqual(3)
+    expect(contrast(c.edge, c.raised)).toBeGreaterThanOrEqual(3)
   })
 }
 
@@ -45,10 +46,16 @@ test('toast actions share one accent-on-toast colour; the Instapaper pill takes 
     const out = els.map((el) => getComputedStyle(el).color)
     const probe = document.createElement('div'); probe.style.color = 'var(--accent-on-toast)'; document.body.appendChild(probe)
     out.push(getComputedStyle(probe).color)
+    // an unresolved token would fall back to the inherited text colour, and
+    // every button would match it trivially; so would a bare accent
+    probe.style.color = 'var(--accent)'; out.push(getComputedStyle(probe).color)
+    out.push(getComputedStyle(document.body).color)
     els.concat(probe).forEach((el) => el.remove())
     return out
   })
-  const [undo, toast, sync, pill, token] = c
+  const [undo, toast, sync, pill, token, accent, text] = c
+  expect(token).not.toBe(text)
+  expect(token).not.toBe(accent)
   expect(undo).toBe(token)
   expect(toast).toBe(token)
   expect(sync).toBe(token)
