@@ -340,6 +340,22 @@
           "#ECEFEB"
         ]
       },
+      "field-edge": {
+        "role": "neutral",
+        "displayName": "Field Edge",
+        "canonical": "#878C86",
+        "oklch": "oklch(63.4% 0.011 141)",
+        "tonalRamp": [
+          "#0A0C09",
+          "#242623",
+          "#40433F",
+          "#5F625F",
+          "#80837F",
+          "#A3A6A2",
+          "#C7CAC6",
+          "#ECEFEB"
+        ]
+      },
       "ink": {
         "role": "neutral",
         "displayName": "Ink",
@@ -521,6 +537,22 @@
         "displayName": "Strong Edge (dark)",
         "canonical": "#3F444A",
         "oklch": "oklch(38.4% 0.012 253)",
+        "tonalRamp": [
+          "#080C10",
+          "#21262B",
+          "#3E4248",
+          "#5C6268",
+          "#7D838A",
+          "#A0A6AD",
+          "#C4CAD1",
+          "#E9EFF7"
+        ]
+      },
+      "field-edge-dark": {
+        "role": "neutral",
+        "displayName": "Field Edge (dark)",
+        "canonical": "#70767D",
+        "oklch": "oklch(56.3% 0.013 252)",
         "tonalRamp": [
           "#080C10",
           "#21262B",

@@ -19,8 +19,6 @@ kbd {
   padding: .15rem .4rem;
   font-family: var(--font-mono);
   font-size: .85em;
-  color: #fff;
-  background: #22262a;
   border-radius: .2rem;
 }
 
@@ -40,7 +38,7 @@ kbd {
   color: inherit;
   cursor: pointer;
 }
-.btn:disabled, .btn.disabled { opacity: .65; pointer-events: none; }
+.btn:disabled, .btn.disabled { opacity: var(--disabled-opacity, .7); pointer-events: none; }
 .btn-block { display: block; width: 100%; }
 .btn-link { font-weight: 400; background: none; border: none; }
 .btn-primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }

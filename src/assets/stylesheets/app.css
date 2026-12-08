@@ -93,6 +93,16 @@ html {
 
   /* the single fixed brand action color (Instapaper), both themes */
   --instapaper: #FF6600;
+  /* ink, not white, on it: white on #FF6600 is 2.9:1, this is about 7:1 */
+  --on-instapaper: #111214;
+
+  /* disabled controls: a labelled control (text, or text and icon) dims to
+     .7 in graphite, which clears 3:1 in both themes; an icon-only control's
+     glyph already rests in graphite, so it dims further to read as off.
+     The one exception is the sync chip's Retry on the dark toast, which
+     fades its --on-toast colour instead of the whole button. */
+  --disabled-opacity: .7;
+  --disabled-opacity-icon: .4;
 
   /* the offline banner's strip; the columns give up this much while it shows */
   --offline-banner-h: 1.75rem;
@@ -111,6 +121,9 @@ html {
   --surface-hover: #E9EBE8;
   --border-subtle: #E2E4E1;
   --border-strong: #C6C9C5;
+  /* text fields and selects: their edge is what shows where to type, so it
+     clears the 3:1 non-text floor (3.4:1 base, 3.2:1 box, 3.0:1 raised) */
+  --field-edge: #878C86;
   --text-primary: #1B1C1E;   /* 15.9:1 on the box — AAA */
   --text-secondary: #4B4F55; /* 7.7:1 box — AAA */
   --text-tertiary: #62666C;  /* 5.8:1 base, 5.1:1 raised, 4.8:1 hover — AA */
@@ -152,6 +165,8 @@ html {
   --surface-hover: #2A2E33;
   --border-subtle: #2C3035;
   --border-strong: #3F444A;
+  /* 3.6:1 base, 4.0:1 box, 3.3:1 raised */
+  --field-edge: #70767D;
   --text-primary: #E9EAEC;   /* 15.1:1 on the box — AAA */
   --text-secondary: #AFB3B9; /* 8.6:1 box — AAA */
   --text-tertiary: #959AA2;  /* 5.9:1 base, 5.4:1 raised, 4.8:1 hover — AA */
@@ -216,6 +231,9 @@ body {
   /* Selected list rows (feeds, articles): a soft filing-colour tint under
      primary text. Declared on body so it resolves the selected accent. */
   --selected-bg: color-mix(in oklab, var(--accent) var(--selected-mix), var(--surface-base));
+  /* an action on a toast (Undo, Retry): the accent lightened toward white
+     so it reads on the toast's dark pill */
+  --accent-on-toast: color-mix(in oklab, var(--accent) 65%, white);
   /* The two small steps under --text-small (meta lines, captions), in
      proportion to the body size, so the Outpost theme's sizes carry them;
      on body for the same reason (they resolve its --text-base). */
@@ -776,12 +794,9 @@ select.form-control:not([multiple]):not([size]) {
   border-radius: var(--radius-control);
   line-height: 1;
   color: inherit;
-
   text-align: center;
   vertical-align: middle;
-  border-radius: var(--radius-control);
   cursor: pointer;
-  color: inherit;
 }
 
 .toolbar-item:focus {
@@ -790,14 +805,14 @@ select.form-control:not([multiple]):not([size]) {
 
 /* Disabled controls: opacity .4 composited to 2.5:1 in light and 3.4:1 in dark
    — below the 3:1 non-text floor on one side and visibly unequal across the
-   two themes. A tertiary-text color plus a lighter dim reads as "off" in both
-   and clears the floor in both. */
+   two themes. Graphite (--text-secondary) at --disabled-opacity reads as
+   "off" in both and clears the floor in both. */
 .toolbar-item:disabled,
 /* anchors can't carry :disabled — the class is how a link-shaped control
    (Open Link with nothing to open) says the same thing */
 .toolbar-item.disabled {
   color: var(--text-secondary);
-  opacity: 0.7;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -992,7 +1007,7 @@ select.form-control:not([multiple]):not([size]) {
   padding: 0.05rem 0.35rem;
   border: var(--edge-width, 1px) solid var(--text-tertiary);
   border-radius: var(--radius-control);
-  /* drop the base kbd's dark key: pencil on near-black read at 2.6:1 */
+  /* an outlined cap in pencil, no fill */
   background: transparent;
   color: var(--text-tertiary);
 }
@@ -1213,13 +1228,6 @@ select.form-control:not([multiple]):not([size]) {
 .dropdown-item.text-muted {
   color: var(--text-secondary);
 }
-/* nothing to do (e.g. "Mark all read" with no unread): visible but inert */
-.dropdown-item:disabled {
-  color: var(--text-secondary);
-  opacity: .5;
-  cursor: default;
-  pointer-events: none;
-}
 
 /* A menu item can be unavailable for the same reason a toolbar button is (an
    item that ships content but no link), so it gets the same treatment — same
@@ -1230,12 +1238,14 @@ select.form-control:not([multiple]):not([size]) {
 .dropdown-item[aria-disabled="true"],
 .dropdown-item.disabled {
   color: var(--text-secondary);
-  opacity: 0.7;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 
-/* aria-disabled ("No unread" in the feed menus) stays focusable, so the
+/* nothing to do (e.g. "Mark all read" with no unread): visible but inert.
+   aria-disabled ("No unread" in the feed menus) stays focusable, so the
    pointer is all that's blocked */
+.dropdown-item:disabled,
 .dropdown-item[aria-disabled="true"],
 .dropdown-item.disabled {
   pointer-events: none;
@@ -1489,8 +1499,8 @@ a {
 }
 
 /* One key cap everywhere a key is named (the sheet, empty states, hints):
-   outlined in the theme rather than base.css's fixed dark key, which
-   vanished into the dark theme's panels. The outline uses the tertiary text
+   outlined in the theme rather than a fixed dark key, which vanished into
+   the dark theme's panels. The outline uses the tertiary text
    colour so the cap's edge clears 3:1 against its surface. */
 kbd {
   display: inline-block;
@@ -2136,7 +2146,7 @@ kbd + kbd { margin-left: .2em; }
 }
 .card-listen-btn:disabled {
   /* the icon already rests in graphite; .7 of it read as still live */
-  opacity: .4;
+  opacity: var(--disabled-opacity-icon);
 }
 /* the image's hover text or alt (xkcd keeps its joke there) as a quiet caption */
 .triage-card-caption {
@@ -2166,7 +2176,7 @@ kbd + kbd { margin-left: .2em; }
   align-items: center;
   margin-top: 0.75rem;
   padding-top: 0.5rem;
-  border-top: var(--border-width, 1px) solid rgba(128,128,128,0.1);
+  border-top: var(--border-width, 1px) solid var(--border-subtle);
   font-size: var(--text-meta);
   /* Muted but legible — 0.35 opacity was well below AA (detector-flagged). */
   color: var(--text-tertiary);
@@ -2197,8 +2207,7 @@ kbd + kbd { margin-left: .2em; }
 
 .card-action-pill.action-instapaper {
   background: var(--instapaper);
-  /* ink, not white: white on #FF6600 is 2.9:1, ink is about 7:1 */
-  color: #111214;
+  color: var(--on-instapaper);
 }
 
 .card-action-pill.action-read {
@@ -2439,9 +2448,12 @@ kbd + kbd { margin-left: .2em; }
   cursor: pointer;
 }
 .reader-nav-btn:disabled {
-  opacity: .45;
+  opacity: var(--disabled-opacity);
   cursor: default;
 }
+/* a second cue beside the dim: at the first or last article the arrow goes,
+   keeping its room so the label and Next don't shift */
+.reader-nav-btn:disabled .icon { visibility: hidden; }
 /* the keep verbs between Previous and Next: square 44px icon targets */
 .reader-nav-verbs { display: flex; align-items: center; }
 .reader-nav-icon { justify-content: center; width: 44px; padding: 0; }
@@ -2541,8 +2553,7 @@ kbd + kbd { margin-left: .2em; }
   border: none;
   border-radius: var(--radius);
   background: transparent;
-  /* the toast is always dark; lighten the chosen accent for legibility on it */
-  color: color-mix(in oklab, var(--accent), white 35%);
+  color: var(--accent-on-toast);
   font-weight: 600;
   font-size: var(--text-small);
   cursor: pointer;
@@ -2780,9 +2791,7 @@ body[data-motion="reduce"] *::after {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  /* Lighten the accent toward white for legibility on the always-dark pill,
-     matching the swipe undo button. */
-  color: color-mix(in srgb, var(--accent) 65%, white);
+  color: var(--accent-on-toast);
 }
 /* Outbox chip: writes waiting to reach the server. Same dark pill as the
    toasts, but it stays until they're saved; Retry sends them now. */
@@ -2808,14 +2817,14 @@ body[data-motion="reduce"] *::after {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  color: color-mix(in srgb, var(--accent) 65%, white);
+  color: var(--accent-on-toast);
 }
 .sync-chip-btn:disabled {
-  color: rgba(255, 255, 255, .6);
+  color: color-mix(in srgb, var(--on-toast) 60%, transparent);
   cursor: default;
 }
 .sync-chip-btn:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--on-toast);
   outline-offset: -2px;
 }
 /* lists and reader: floating where the toast sits, stepping up over a toast
@@ -2856,14 +2865,14 @@ body[data-motion="reduce"] *::after {
 .toast-kbd {
   margin-left: .4rem;
   padding: 0 .3rem;
-  border: 1px solid rgba(255, 255, 255, .35);
+  border: 1px solid color-mix(in srgb, var(--on-toast) 35%, transparent);
   border-radius: var(--radius-control);
   background: none;
-  color: rgba(255, 255, 255, .8);
+  color: color-mix(in srgb, var(--on-toast) 80%, transparent);
   font: 600 max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .7))/1.4 var(--font-sans);
 }
 .app-toast-btn:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--on-toast);
   outline-offset: 2px;
   border-radius: var(--radius-control);
 }
@@ -3214,7 +3223,9 @@ body[data-motion="reduce"] *::after {
 }
 @media (hover: hover) { .segmented > button:hover { background: var(--surface-hover); } }
 .segmented > button.active { background: var(--ink-select); color: var(--on-ink-select); }
-.segmented > button:disabled { opacity: .4; cursor: not-allowed; }
+.segmented > button:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
+/* the Auto refresh stepper's buttons are glyphs alone */
+.segmented-stepper > button:disabled { opacity: var(--disabled-opacity-icon); }
 .segmented > button:disabled:hover { background: transparent; }
 .segmented > button:focus-visible { outline: var(--focus-width, 2px) solid var(--focus-ring); outline-offset: calc(var(--focus-width, 2px) * -1); }
 .segmented-value { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
