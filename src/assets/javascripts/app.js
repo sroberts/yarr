@@ -3120,9 +3120,12 @@ if ('serviceWorker' in navigator) {
 
   var indicator = document.createElement('div')
   indicator.className = 'pull-to-refresh'
+  var puck = document.createElement('div')
+  puck.className = 'pull-to-refresh-puck'
   var spinner = document.createElement('div')
   spinner.className = 'pull-to-refresh-spinner'
-  indicator.appendChild(spinner)
+  puck.appendChild(spinner)
+  indicator.appendChild(puck)
   scroll.parentNode.insertBefore(indicator, scroll)
 
   var startY = 0
@@ -3133,15 +3136,17 @@ if ('serviceWorker' in navigator) {
     if (scroll.scrollTop === 0 && e.touches.length === 1) {
       startY = e.touches[0].clientY
       pulling = true
+      indicator.classList.add('pulling')  // track the finger, no easing
     }
   }, {passive: true})
 
   scroll.addEventListener('touchmove', function(e) {
     if (!pulling) return
     var dy = e.touches[0].clientY - startY
-    if (dy < 0) { pulling = false; return }
+    if (dy < 0) { release(); return }
     var progress = Math.min(dy / threshold, 1)
-    indicator.style.height = (progress * 40) + 'px'
+    // slide from tucked above the list (-40px) to 12px into it
+    indicator.style.transform = 'translateY(' + (progress * 52 - 40) + 'px)'
     indicator.style.opacity = progress
     if (progress >= 1) {
       indicator.classList.add('ready')
@@ -3150,17 +3155,23 @@ if ('serviceWorker' in navigator) {
     }
   }, {passive: true})
 
+  // back to the stylesheet's tucked-away state, eased
+  function release() {
+    pulling = false
+    indicator.classList.remove('pulling', 'ready')
+    indicator.style.transform = ''
+    indicator.style.opacity = ''
+  }
+
   scroll.addEventListener('touchend', function() {
     if (!pulling) return
-    pulling = false
     var wasReady = indicator.classList.contains('ready')
-    indicator.classList.remove('ready')
-    indicator.style.height = '0'
-    indicator.style.opacity = '0'
+    release()
     if (wasReady && !vm.loading.feeds) {
       api.feeds.refresh().then(function() {
         vm.refreshStats()
       })
     }
   })
+  scroll.addEventListener('touchcancel', function() { if (pulling) release() })
 })();
