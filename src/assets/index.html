@@ -664,6 +664,7 @@
                    :class="{disabled: !itemSelectedDetails.link}"
                    :href="safeLink(itemSelectedDetails.link) || null"
                    :aria-disabled="!itemSelectedDetails.link"
+                   :role="itemSelectedDetails.link ? null : 'link'"
                    rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer" title="Open Link (o)" aria-label="Open original link in a new tab" aria-keyshortcuts="o"
                    @click="itemSelectedDetails.link && noteOpened(itemSelectedDetails.id)">
                     <span class="icon">{% inline "external-link.svg" %}</span>
