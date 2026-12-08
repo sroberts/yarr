@@ -93,6 +93,16 @@ html {
 
   /* the single fixed brand action color (Instapaper), both themes */
   --instapaper: #FF6600;
+  /* ink, not white, on it: white on #FF6600 is 2.9:1, this is about 7:1 */
+  --on-instapaper: #111214;
+
+  /* disabled controls: a labelled control (text, or text and icon) dims to
+     .7 in graphite, which clears 3:1 in both themes; an icon-only control's
+     glyph already rests in graphite, so it dims further to read as off.
+     The one exception is the sync chip's Retry on the dark toast, which
+     fades its --on-toast colour instead of the whole button. */
+  --disabled-opacity: .7;
+  --disabled-opacity-icon: .4;
 
   /* the offline banner's strip; the columns give up this much while it shows */
   --offline-banner-h: 1.75rem;
@@ -111,6 +121,9 @@ html {
   --surface-hover: #E9EBE8;
   --border-subtle: #E2E4E1;
   --border-strong: #C6C9C5;
+  /* text fields and selects: their edge is what shows where to type, so it
+     clears the 3:1 non-text floor (3.4:1 base, 3.2:1 box, 3.0:1 raised) */
+  --field-edge: #878C86;
   --text-primary: #1B1C1E;   /* 15.9:1 on the box — AAA */
   --text-secondary: #4B4F55; /* 7.7:1 box — AAA */
   --text-tertiary: #62666C;  /* 5.8:1 base, 5.1:1 raised, 4.8:1 hover — AA */
@@ -152,6 +165,8 @@ html {
   --surface-hover: #2A2E33;
   --border-subtle: #2C3035;
   --border-strong: #3F444A;
+  /* 3.6:1 base, 4.0:1 box, 3.3:1 raised */
+  --field-edge: #70767D;
   --text-primary: #E9EAEC;   /* 15.1:1 on the box — AAA */
   --text-secondary: #AFB3B9; /* 8.6:1 box — AAA */
   --text-tertiary: #959AA2;  /* 5.9:1 base, 5.4:1 raised, 4.8:1 hover — AA */
@@ -216,11 +231,192 @@ body {
   /* Selected list rows (feeds, articles): a soft filing-colour tint under
      primary text. Declared on body so it resolves the selected accent. */
   --selected-bg: color-mix(in oklab, var(--accent) var(--selected-mix), var(--surface-base));
+  /* an action on a toast (Undo, Retry): the accent lightened toward white
+     so it reads on the toast's dark pill */
+  --accent-on-toast: color-mix(in oklab, var(--accent) 65%, white);
+  /* The two small steps under --text-small (meta lines, captions), in
+     proportion to the body size, so the Outpost theme's sizes carry them;
+     on body for the same reason (they resolve its --text-base). */
+  --text-meta: max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .8));
+  --text-caption: max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .75));
 
   overscroll-behavior: none;
   background-color: var(--surface-box);
   color: var(--text-primary);
   font-family: var(--font-sans);
+}
+
+/* The Outpost theme (Outpost service spec, "Using the Outpost theme" and
+   "Roles, not colours"). Behind Outpost's gateway index.html links
+   /.outpost/theme.css first, which puts --op-* on :root. Choosing the
+   "Outpost" theme maps yarr's roles onto them. It is keyed on
+   [data-outpost], which app.js sets only when the theme is chosen and its
+   tokens are actually there, so with the gateway off, or the offline shell,
+   yarr keeps its own palette for the scheme on the body class. That gate is
+   the fallback: a role can't fall back to its own light/dark value here,
+   since a custom property can't refer to itself. The body class still names
+   the scheme the theme resolved to, so the per-scheme derivations (tint
+   strength, shadows, toast, scrim) follow it.
+   The theme wins: palette, typefaces and corners are its own. The list and
+   the reader sit on --op-bg, the ground the contract pairs every text token
+   with, as the portal's content does; the sidebar and triage view are a
+   panel on it (--op-surface), and the page itself stays the ground. The
+   primary action is ink (--op-text under --op-bg); the filing colour is the
+   theme's accent; focus, focused fields and the text selection take
+   --op-focus, and only those (one lamp). Errors take --op-danger-ink and
+   nothing else is red. --op-field-edge rims the text fields only; other
+   outlines sit between it and the hairline. The offline strip is --op-warn
+   under --op-bg. Below the block, through these roles: the key caps are a
+   raised control, the Instapaper pill takes the accent (a brand is no
+   reason to leave the tokens), and the sync chip's focus is the theme's.
+   Not mapped, on purpose: the toast (always dark, its contrast is measured
+   against yarr's values; --op-focus still clears 3:1 on the chip in every
+   preset). The scrim, borders, shadows, focus ring, motion and icons are
+   mapped at the end of the block. The selector outranks
+   .theme-dark[data-accent] so the theme's accent beats the filing colour. */
+body:is(.theme-light, .theme-dark)[data-outpost] {
+  --font-sans: var(--op-font-sans);
+  --font-mono: var(--op-font-mono);
+  --radius: var(--op-radius);
+  --radius-control: calc(var(--op-radius) * .75);
+  /* a field sits inside a dialog or a toolbar, so it takes the tighter
+     corner and is never rounder than what holds it */
+  --field-radius: var(--radius-control);
+  --field-edge: var(--op-field-edge);
+
+  --surface-box: var(--op-surface);
+  --surface-base: var(--op-bg);
+  --surface-raised: var(--op-surface-raised);
+  /* a 4% step: enough to see, and dim text on it still clears AA */
+  --surface-hover: color-mix(in oklab, var(--op-surface-raised) 96%, var(--op-text));
+  --border-subtle: var(--op-rule);
+  --border-strong: color-mix(in oklab, var(--op-field-edge) 45%, var(--op-rule));
+  --text-primary: var(--op-text);
+  /* no token of its own: halfway between primary and dim, so it clears
+     whatever the dim text clears */
+  --text-secondary: color-mix(in oklab, var(--op-text) 50%, var(--op-text-dim));
+  --text-tertiary: var(--op-text-dim);
+  /* the primary-button pair the contract names: ink fill, ground label */
+  --ink-select: var(--op-text);
+  --ink-press: var(--op-text-press);
+  --on-ink-select: var(--op-bg);
+  /* dialogs: a panel on the ground (see below) */
+  --surface-dialog: var(--op-surface);
+  --accent: var(--op-accent);
+  --on-accent: var(--op-on-accent);
+  --focus-ring: var(--op-focus);
+  --status-success: var(--op-ok);
+  --status-attention: var(--op-warn);
+  /* the offline strip: --op-bg on --op-warn clears AA in every preset */
+  --status-attention-fill: var(--op-warn);
+  --on-status-fill: var(--op-bg);
+  --status-error: var(--op-danger-ink);
+  --scrollbar-thumb: var(--op-field-edge);
+  --scrollbar-thumb-hover: color-mix(in oklab, var(--op-field-edge) 60%, var(--op-text-dim));
+  background-color: var(--op-bg);
+  caret-color: var(--op-focus);
+  accent-color: var(--accent);
+
+  /* Borders, shadows, the scrim, the focus ring, motion and icons
+     ("The tokens" and the paragraphs after it). Like the sizes below, each
+     is mapped bare: under a theme that doesn't carry the token the role is
+     unset, and every rule that reads it names yarr's own value as its
+     fallback (var(--duration-fast, .12s)). */
+  /* rules and a floating layer's rim; may be 0px */
+  --border-width: var(--op-border-width);
+  /* a control's or a field's own edge never goes under 1px */
+  --edge-width: max(var(--op-border-width), 1px);
+  /* a raised control, and a floating layer (menu, popover, dialog); a flat
+     theme sets both to none, and the layer's rim still sets it off */
+  --shadow-1: var(--op-shadow-1);
+  --shadow-2: var(--op-shadow-2);
+  --overlay: var(--op-overlay);
+  --focus-width: var(--op-focus-width);
+  --focus-offset: var(--op-focus-offset);
+  /* 0ms for a viewer who asked for reduced motion, and in some themes */
+  --duration-fast: var(--op-duration-fast);
+  --duration: var(--op-duration);
+  --ease: var(--op-ease);
+  /* em of the text beside the icon; the stroke is on yarr's 24-unit grid */
+  --icon-size: var(--op-icon-size);
+  --icon-stroke: var(--op-icon-stroke);
+  --icon-join: var(--op-icon-join);
+  --icon-cap: var(--op-icon-cap);
+}
+/* A dialog is a panel on the ground, not a raised control: on the raised
+   fill the theme's field edge falls just short of 3:1 in some themes, and
+   the fields inside a dialog need it. */
+body[data-outpost] .modal-content,
+body[data-outpost] .custom-modal .modal-close,
+body[data-outpost] .command-palette-dialog {
+  background-color: var(--surface-dialog);
+}
+/* A floating layer's rim is the theme's layer edge (service spec), so with
+   the floating shadow (--shadow-2) it stands off in a flat theme too, where
+   that shadow is none. The rule it took before is too close to the raised
+   surface to see there; an older Outpost has no layer edge and gives the
+   rule, as before. */
+body[data-outpost] { --overlay-edge: var(--op-layer-edge, var(--border-subtle)); }
+body[data-outpost] .dropdown-menu { border-color: var(--overlay-edge); }
+/* the primary action is ink, not the accent (service spec) */
+body[data-outpost] .btn-primary {
+  background: var(--ink-select);
+  border-color: var(--ink-select);
+  color: var(--on-ink-select);
+}
+body[data-outpost] .btn-primary:hover { background: var(--ink-press); border-color: var(--ink-press); }
+/* the plain key cap only; the menu, legend, toast and palette caps each
+   have a look of their own, set by class */
+body[data-outpost] kbd:not([class]) {
+  border-color: var(--border-subtle);
+  border-radius: var(--radius);
+  background: var(--surface-raised);
+  color: var(--text-primary);
+}
+body[data-outpost] .card-action-pill.action-instapaper {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+body[data-outpost] .sync-chip-btn:focus-visible { outline-color: var(--focus-ring); }
+
+/* The theme's sizes (service spec, "Sizes come from the theme too"), under
+   the same gate as its colours. Outside it these roles are unset, and every
+   rule that reads one names yarr's own value as its fallback
+   (var(--text-base, 1rem)), so yarr's own themes, and an Outpost whose theme
+   carries no sizes, look exactly as they did. That is also why the roles
+   with more than one value in yarr (control heights, the large steps,
+   heading weights) are mapped bare: a missing token leaves the role unset
+   and each rule falls back to its own value. Sizes are chrome only: the
+   article keeps the reading size the reader chose (.content's inline size
+   and em headings), and the layout stays yarr's. */
+body[data-outpost] {
+  --text-base: var(--op-text-base, 1rem);
+  --text-small: var(--op-text-sm, .875rem);
+  --text-xl: var(--op-text-xl);
+  --text-2xl: var(--op-text-2xl);
+  /* small text derived below the scale never drops under 12px (the theme's
+     own small step never does); with no sizes this is unset */
+  --text-floor: min(var(--op-text-sm), .75rem);
+  --leading: var(--op-leading, 1.5);
+  --weight-strong: var(--op-weight-strong);
+  --space: var(--op-space, .5rem);
+  --control-height: var(--op-control-height);
+  /* the toolbar holds a control with half a unit to spare, as yarr's touch
+     toolbar does (3rem around 44px); it reads --control-height so it grows
+     with the coarse-pointer 44px below rather than clipping it */
+  --toolbar-height: calc(var(--control-height, var(--op-control-height)) + var(--op-space) * .5);
+  --view-item-pad: calc(var(--op-space) * .625);
+}
+/* a touch target stays 44px at any density, as the portal's do */
+@media (pointer: coarse) {
+  body[data-outpost] { --control-height: max(var(--op-control-height), 2.75rem); }
+}
+/* The tokens are rem, meaning the viewer's own default size (16px unless
+   they changed it), so yarr's fixed 15px root gives way while the theme's
+   sizes are in force. The calc is 1rem when the theme carries sizes and
+   15px when it doesn't, so an Outpost without them changes nothing. */
+html:has(> body[data-outpost]) {
+  font-size: calc(var(--op-text-base, 15px) - var(--op-text-base, 1rem) + 1rem) !important;
 }
 
 /* PWA standalone: safe area insets for notched devices */
@@ -248,7 +444,7 @@ select.form-control {
 }
 
 select.form-control:not([multiple]):not([size]) {
-  box-shadow: var(--shadow-control);
+  box-shadow: var(--shadow-1, var(--shadow-control));
   padding-right: 1.2rem;
   cursor: pointer;
 }
@@ -279,7 +475,7 @@ select.form-control:not([multiple]):not([size]) {
 
 .settings-dropdown .dropdown-menu {
   padding: 0;
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-2, var(--shadow-float));
   overflow: hidden;
   max-height: calc(100vh - 3rem);
   overflow-y: auto;
@@ -287,7 +483,7 @@ select.form-control:not([multiple]):not([size]) {
 
 .settings-dropdown .dropdown-item,
 .settings-dropdown .dropdown-header {
-  padding: .375rem 1rem;
+  padding: calc(var(--space, .5rem) * .75) calc(var(--space, .5rem) * 2);
 }
 
 .settings-dropdown .dropdown-divider {
@@ -342,16 +538,23 @@ select.form-control:not([multiple]):not([size]) {
 }
 
 .icon {
-  height: 1rem;
-  width: 1rem;
+  height: var(--icon-size, 1rem);
+  width: var(--icon-size, 1rem);
   display: inline-block;
   line-height: 1;
 }
 
 .icon > svg , .icon > img {
-  width: 1rem;
-  height: 1rem;
+  width: var(--icon-size, 1rem);
+  height: var(--icon-size, 1rem);
   vertical-align: top;
+}
+/* the theme's line, on the icons' 24-unit grid; the fallbacks are what
+   each SVG says itself */
+.icon > svg {
+  stroke-width: var(--icon-stroke, 2);
+  stroke-linejoin: var(--icon-join, round);
+  stroke-linecap: var(--icon-cap, round);
 }
 
 .icon-small {
@@ -379,7 +582,7 @@ select.form-control:not([multiple]):not([size]) {
      numbers, so they're set in mono. */
   color: var(--text-secondary);
   font-family: var(--font-mono);
-  font-size: .78rem;
+  font-size: max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .78));
   font-variant-numeric: tabular-nums;
 }
 
@@ -410,11 +613,11 @@ select.form-control:not([multiple]):not([size]) {
 }
 
 .selectgroup + .selectgroup {
-  margin-top: .25rem;
+  margin-top: calc(var(--space, .5rem) * .5);
 }
 
 .selectgroup-label {
-  padding: .375rem .5rem;
+  padding: calc(var(--space, .5rem) * .75) var(--space, .5rem);
   border-radius: var(--radius);
   overflow-wrap: break-word;
 }
@@ -489,9 +692,9 @@ select.form-control:not([multiple]):not([size]) {
 .btn-default {
   background-color: var(--surface-base);
   color: var(--text-primary);
-  border: 1px solid var(--border-strong);
+  border: var(--edge-width, 1px) solid var(--border-strong);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-control);
+  box-shadow: var(--shadow-1, var(--shadow-control));
 }
 
 .btn-default:active {
@@ -499,8 +702,20 @@ select.form-control:not([multiple]):not([size]) {
   box-shadow: none;
 }
 
+/* Under the Outpost theme buttons and fields are the theme's control height,
+   so a row of them lines up. Padding makes up the height, which centres the
+   label in a link or a label drawn as a button as well as in a <button>
+   (2px is the border). With no control height the second term is negative
+   and yarr's own padding stands. */
+.btn-default,
+.btn-primary,
+.form-control:not(.form-control-sm) {
+  padding-top: max(calc(var(--space, .5rem) * .75), calc((var(--control-height, 0px) - 1lh - 2px) / 2));
+  padding-bottom: max(calc(var(--space, .5rem) * .75), calc((var(--control-height, 0px) - 1lh - 2px) / 2));
+}
+
 .btn-outline {
-  border: 1px solid var(--border-strong);
+  border: var(--edge-width, 1px) solid var(--border-strong);
   border-radius: var(--radius);
 }
 
@@ -513,7 +728,7 @@ select.form-control:not([multiple]):not([size]) {
 /* column dividers: border starts below the toolbar, not at window top */
 #col-feed-list,
 #col-item-list {
-  border-right: 1px solid var(--border-subtle);
+  border-right: var(--border-width, 1px) solid var(--border-subtle);
 }
 
 /* the column j/k act on, once h/l have moved it: a 3px filing-colour rule
@@ -555,14 +770,14 @@ select.form-control:not([multiple]):not([size]) {
 }
 
 .toolbar {
-  min-height: 2rem !important;
-  max-height: 2rem !important;
+  min-height: var(--toolbar-height, 2rem) !important;
+  max-height: var(--toolbar-height, 2rem) !important;
 }
 
 /* Empty reading-pane header: continues the top-bar divider across the pane
    when no article is open, so the rule spans the full width. */
 .reader-blank-toolbar {
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-width, 1px) solid var(--border-subtle);
 }
 
 .toolbar-item {
@@ -573,17 +788,15 @@ select.form-control:not([multiple]):not([size]) {
   text-decoration: none;
   user-select: none;
   border: 1px solid transparent;
-  padding: .25rem .5rem;
-  font-size: 1rem;
+  padding: calc(var(--space, .5rem) * .5) var(--space, .5rem);
+  min-height: var(--control-height, auto);
+  font-size: var(--text-base, 1rem);
   border-radius: var(--radius-control);
   line-height: 1;
   color: inherit;
-
   text-align: center;
   vertical-align: middle;
-  border-radius: var(--radius-control);
   cursor: pointer;
-  color: inherit;
 }
 
 .toolbar-item:focus {
@@ -592,14 +805,14 @@ select.form-control:not([multiple]):not([size]) {
 
 /* Disabled controls: opacity .4 composited to 2.5:1 in light and 3.4:1 in dark
    — below the 3:1 non-text floor on one side and visibly unequal across the
-   two themes. A tertiary-text color plus a lighter dim reads as "off" in both
-   and clears the floor in both. */
+   two themes. Graphite (--text-secondary) at --disabled-opacity reads as
+   "off" in both and clears the floor in both. */
 .toolbar-item:disabled,
 /* anchors can't carry :disabled — the class is how a link-shaped control
    (Open Link with nothing to open) says the same thing */
 .toolbar-item.disabled {
   color: var(--text-secondary);
-  opacity: 0.7;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 
@@ -647,7 +860,8 @@ select.form-control:not([multiple]):not([size]) {
 .toolbar-search {
   border: none;
   border-radius: var(--radius-control);
-  padding: .25rem .5rem;
+  padding: calc(var(--space, .5rem) * .5) var(--space, .5rem);
+  min-height: var(--control-height, auto);
   line-height: 1;
 }
 
@@ -664,7 +878,7 @@ select.form-control:not([multiple]):not([size]) {
 /* The scrim dims the page rather than blacking it out: enough to set the
    dialog apart, light enough that you still know where you are. */
 .custom-modal {
-  background-color: var(--scrim);
+  background-color: var(--overlay, var(--scrim));
   overflow-y: auto;
   display: block !important;
 }
@@ -676,24 +890,46 @@ select.form-control:not([multiple]):not([size]) {
 }
 .custom-modal .modal-content {
   border-color: var(--overlay-edge);
+  border-width: var(--border-width, 1px);
+  box-shadow: var(--shadow-2, none);
   display: flex;
   flex-direction: column;
   max-height: calc(100dvh - max(1.75rem, 6vh) - 1.75rem);
   overflow: hidden;
 }
+/* only ever vertical: the close's gutter (below) reaches into the end
+   padding, which Chrome counts as 8px of sideways scroll otherwise */
 .custom-modal .modal-body {
   min-height: 0;
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 /* the close stays in reach while a long sheet (shortcuts, settings) scrolls
-   under it; top matches its resting spot, so it doesn't jump */
+   under it. It rests at the body's top edge, level with the title, and
+   sticks there too, so it doesn't jump */
 .custom-modal .modal-close {
   position: sticky;
-  top: .5rem;
+  top: 0;
+  margin-top: -1rem;
+  margin-right: -.5rem;
   z-index: 1;
   background-color: var(--surface-raised);
   border-radius: var(--radius-control);
+}
+/* ...in a gutter of its own: the body keeps a right column the width of the
+   close, and the close floats out into it, so nothing that scrolls under it
+   (a description, an input) is ever covered */
+.custom-modal .modal-body:has(> .modal-close) {
+  padding-right: 2.5rem;
+}
+.custom-modal .modal-body:has(> .modal-close) > .modal-close {
+  margin-right: -2.25rem;
+}
+/* links inside running text: the underline marks them, not colour alone */
+.custom-modal p a:not(.btn):not(.text-decoration-none) {
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 @media (max-width: 480px) {
   .custom-modal .modal-dialog { margin-top: 1rem; margin-bottom: 1rem; }
@@ -709,19 +945,19 @@ select.form-control:not([multiple]):not([size]) {
   display: flex;
   flex-direction: column;
   background-color: var(--surface-raised);
-  border: 1px solid var(--overlay-edge);
+  border: var(--border-width, 1px) solid var(--overlay-edge);
   border-radius: var(--radius);
-  box-shadow: var(--shadow-overlay);
+  box-shadow: var(--shadow-2, var(--shadow-overlay));
   overflow: hidden;
 }
 
 .command-palette-input {
   width: 100%;
   border: 0;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-width, 1px) solid var(--border-subtle);
   background-color: transparent;
   color: var(--text-primary);
-  font-size: 1rem;
+  font-size: var(--text-base, 1rem);
   padding: 0.8rem 1rem;
   outline: none;
 }
@@ -736,7 +972,7 @@ select.form-control:not([multiple]):not([size]) {
 /* A quiet caption, not a tracked-uppercase eyebrow: the rows carry the
    weight, the label only marks where one group ends. */
 .command-palette-group {
-  font-size: 0.75rem;
+  font-size: var(--text-caption);
   color: var(--text-tertiary);
   padding: 0.6rem 1rem 0.2rem;
 }
@@ -767,11 +1003,11 @@ select.form-control:not([multiple]):not([size]) {
 
 .command-palette-row .cmd-hint {
   flex-shrink: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-caption);
   padding: 0.05rem 0.35rem;
-  border: 1px solid var(--text-tertiary);
+  border: var(--edge-width, 1px) solid var(--text-tertiary);
   border-radius: var(--radius-control);
-  /* drop the base kbd's dark key: pencil on near-black read at 2.6:1 */
+  /* an outlined cap in pencil, no fill */
   background: transparent;
   color: var(--text-tertiary);
 }
@@ -791,7 +1027,7 @@ select.form-control:not([multiple]):not([size]) {
   padding: 0.2rem 0;
   font-size: var(--text-small);
   color: var(--text-secondary);
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-width, 1px) solid var(--border-subtle);
 }
 .filter-row:last-of-type { border-bottom: 0; }
 
@@ -992,13 +1228,6 @@ select.form-control:not([multiple]):not([size]) {
 .dropdown-item.text-muted {
   color: var(--text-secondary);
 }
-/* nothing to do (e.g. "Mark all read" with no unread): visible but inert */
-.dropdown-item:disabled {
-  color: var(--text-secondary);
-  opacity: .5;
-  cursor: default;
-  pointer-events: none;
-}
 
 /* A menu item can be unavailable for the same reason a toolbar button is (an
    item that ships content but no link), so it gets the same treatment — same
@@ -1009,12 +1238,14 @@ select.form-control:not([multiple]):not([size]) {
 .dropdown-item[aria-disabled="true"],
 .dropdown-item.disabled {
   color: var(--text-secondary);
-  opacity: 0.7;
+  opacity: var(--disabled-opacity);
   cursor: not-allowed;
 }
 
-/* aria-disabled ("No unread" in the feed menus) stays focusable, so the
+/* nothing to do (e.g. "Mark all read" with no unread): visible but inert.
+   aria-disabled ("No unread" in the feed menus) stays focusable, so the
    pointer is all that's blocked */
+.dropdown-item:disabled,
 .dropdown-item[aria-disabled="true"],
 .dropdown-item.disabled {
   pointer-events: none;
@@ -1030,7 +1261,7 @@ a {
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--accent) 22%, transparent);
+  background: color-mix(in oklab, var(--focus-ring) 22%, transparent);
   color: inherit;
 }
 
@@ -1080,13 +1311,13 @@ a {
 #item-list-scroll {
   background-color: var(--surface-base);
 }
-#item-list-scroll { padding: .375rem; }
+#item-list-scroll { padding: calc(var(--space, .5rem) * .75); }
 #item-list-scroll .selectgroup + .selectgroup { margin-top: 0; }
 #item-list-scroll .selectgroup-label.item-row {
   display: grid;
   grid-template-columns: .75rem minmax(0, 1fr);
-  column-gap: .375rem;
-  padding: .7rem .75rem .7rem .375rem;
+  column-gap: calc(var(--space, .5rem) * .75);
+  padding: calc(var(--space, .5rem) * 1.4) calc(var(--space, .5rem) * 1.5) calc(var(--space, .5rem) * 1.4) calc(var(--space, .5rem) * .75);
   border-radius: var(--radius);
 }
 #item-list-scroll .selectgroup input:checked + .selectgroup-label {
@@ -1101,7 +1332,7 @@ a {
 .item-mark .icon-small { margin: 0 !important; }
 .item-row.is-unread .item-mark { color: var(--text-primary); }
 .item-title {
-  font-size: 1.0667rem;
+  font-size: calc(var(--text-base, 1rem) * 1.0667);
   line-height: 1.35;
   color: var(--text-secondary);
   display: -webkit-box;
@@ -1119,7 +1350,7 @@ a {
   align-items: baseline;
   min-width: 0;
   margin-top: .3rem;
-  font-size: .8rem;
+  font-size: var(--text-meta);
   line-height: 1.3;
   color: var(--text-tertiary);
   white-space: nowrap;
@@ -1177,7 +1408,7 @@ a {
   margin: 0;
   min-width: 0;
   font-size: var(--text-small);
-  font-weight: 600;
+  font-weight: var(--weight-strong, 600);
   line-height: 1.3;
   color: var(--text-primary);
 }
@@ -1196,11 +1427,11 @@ a {
   flex-shrink: 0;
   margin-left: auto;
   padding: 0 .5rem;
-  min-height: 2rem;
+  min-height: var(--control-height, 2rem);
   border: 0;
   border-radius: var(--radius);
   background: none;
-  font-size: .8rem;
+  font-size: var(--text-meta);
   color: var(--text-secondary);
   cursor: pointer;
   white-space: nowrap;
@@ -1213,7 +1444,7 @@ a {
 .stack-heading-action .icon { width: 1rem; height: 1rem; }
 @media (hover: hover) { .stack-heading-action:hover { background-color: var(--surface-hover); color: var(--text-primary); } }
 @media (pointer: coarse) {
-  .stack-heading-action { min-height: 44px; }
+  .stack-heading-action { min-height: var(--control-height, 44px); }
 }
 
 /* phones: the stack heading's actions crowd out the count first */
@@ -1252,7 +1483,7 @@ a {
   border: 0;
   background: none;
   color: var(--text-tertiary);
-  font-size: .75rem;
+  font-size: var(--text-caption);
 }
 .dropdown-item:has(.menu-kbd) { display: flex; align-items: center; }
 /* Every item with an icon lays out the same way, so a label starts at the
@@ -1263,22 +1494,23 @@ a {
 
 /* menus float a step above whatever they open over, in both themes */
 .dropdown-menu {
-  border: 1px solid var(--border-strong);
+  border: var(--border-width, 1px) solid var(--border-strong);
+  box-shadow: var(--shadow-2, none);
 }
 
 /* One key cap everywhere a key is named (the sheet, empty states, hints):
-   outlined in the theme rather than base.css's fixed dark key, which
-   vanished into the dark theme's panels. The outline uses the tertiary text
+   outlined in the theme rather than a fixed dark key, which vanished into
+   the dark theme's panels. The outline uses the tertiary text
    colour so the cap's edge clears 3:1 against its surface. */
 kbd {
   display: inline-block;
   min-width: 1.5em;
   padding: 0 .35em;
-  border: 1px solid var(--text-tertiary);
+  border: var(--edge-width, 1px) solid var(--text-tertiary);
   border-radius: var(--radius-control);
   background: none;
   color: var(--text-secondary);
-  font: 500 .75rem/1.5 var(--font-mono);
+  font: 500 var(--text-caption)/1.5 var(--font-mono);
   text-align: center;
 }
 kbd + kbd { margin-left: .2em; }
@@ -1294,8 +1526,8 @@ kbd + kbd { margin-left: .2em; }
 /* the shortcut sheet's group headings */
 .shortcut-table .shortcut-group {
   padding-top: 1rem;
-  font-size: .8rem;
-  font-weight: 600;
+  font-size: var(--text-meta);
+  font-weight: var(--weight-strong, 600);
   text-align: left;
   color: var(--text-secondary);
 }
@@ -1309,7 +1541,7 @@ kbd + kbd { margin-left: .2em; }
 .card-legend-btn {
   display: inline-flex;
   align-items: center;
-  min-height: 36px;
+  min-height: var(--control-height, 36px);
   padding: 0 .4rem;
   margin: 0 -.4rem;
   border-radius: var(--radius);
@@ -1318,18 +1550,18 @@ kbd + kbd { margin-left: .2em; }
   white-space: nowrap;
 }
 @media (hover: hover) { .card-legend-btn:hover { background: var(--surface-hover); color: var(--text-primary); } }
-@media (pointer: coarse) { .card-legend-btn { min-height: 44px; } }
+@media (pointer: coarse) { .card-legend-btn { min-height: var(--control-height, 44px); } }
 /* With a keyboard, the legend names each verb's key; the caps stand in for
    the swipe chevrons at the ends, since the arrow says the direction too. */
 .legend-kbd {
   display: none;
   min-width: 0;
   padding: 0 .3rem;
-  border: 1px solid var(--text-tertiary);
+  border: var(--edge-width, 1px) solid var(--text-tertiary);
   border-radius: var(--radius-control);
   background: none;
   color: var(--text-tertiary);
-  font: 600 .7rem/1.4 var(--font-sans);
+  font: 600 max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .7))/1.4 var(--font-sans);
 }
 @media (hover: hover) and (pointer: fine) {
   .card-view-legend .legend-kbd { display: inline-block; }
@@ -1343,7 +1575,7 @@ kbd + kbd { margin-left: .2em; }
 /* the menu's version line is a caption, not an item */
 .dropdown-caption {
   padding: .25rem 1rem .35rem;
-  font-size: .75rem;
+  font-size: var(--text-caption);
   color: var(--text-tertiary);
   cursor: default;
 }
@@ -1358,7 +1590,7 @@ kbd + kbd { margin-left: .2em; }
   justify-content: flex-end;
   gap: .4rem;
   padding-right: .75rem;
-  font-size: .8rem;
+  font-size: var(--text-meta);
   color: var(--text-tertiary);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -1443,10 +1675,38 @@ kbd + kbd { margin-left: .2em; }
   font-weight: 700;
   letter-spacing: -.01em;
 }
+/* Outpost's way home (frame.json), ahead of yarr's own mark: a quiet link
+   in the secondary ink, as tall as the toolbar's other controls. A long
+   portal name gives way first (its full name is the link's label), so the
+   views and the menu always keep their room. */
+.portal-link {
+  flex: 0 1 auto;
+  min-width: 0;
+  gap: .2rem;
+  padding-left: calc(var(--space, .5rem) * .5);
+  color: var(--text-secondary);
+  font-size: var(--text-small);
+  white-space: nowrap;
+}
+.portal-link > .icon { flex-shrink: 0; }
+.portal-link-label {
+  min-width: 0;
+  max-width: 8em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.portal-link:hover { color: var(--text-primary); }
+.portal-link + .icon { margin-left: calc(var(--space, .5rem) * .5) !important; margin-right: calc(var(--space, .5rem) * .5) !important; }
+.dropdown-user {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 16rem;
+}
 
 .btn-default:focus,
 .form-control:focus {
-  border-color: var(--accent);
+  border-color: var(--focus-ring);
 }
 
 /* hairline borders */
@@ -1494,7 +1754,7 @@ kbd + kbd { margin-left: .2em; }
   background-color: var(--status-attention-fill);
   color: var(--on-status-fill);
   text-align: center;
-  font-size: .8rem;
+  font-size: var(--text-meta);
   font-weight: 500;
   line-height: var(--offline-banner-h);
 }
@@ -1513,15 +1773,32 @@ kbd + kbd { margin-left: .2em; }
 }
 
 /* pull-to-refresh */
+/* a zero-height anchor above the list: the spinner slides down over the
+   list on transform and opacity only, so pulling never reflows it (#127) */
 .pull-to-refresh {
+  position: relative;
+  z-index: 2;
   height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
   opacity: 0;
-  overflow: hidden;
+  transform: translateY(-2.5rem);
+  pointer-events: none;
+  transition: transform var(--duration, .2s) var(--ease, ease), opacity var(--duration, .2s) var(--ease, ease);
+  flex-shrink: 0;
+}
+.pull-to-refresh.pulling { transition: none; }
+
+.pull-to-refresh-puck {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: height .2s ease, opacity .2s ease;
-  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-control);
 }
 
 .pull-to-refresh-spinner {
@@ -1539,7 +1816,7 @@ kbd + kbd { margin-left: .2em; }
 
 /* animation */
 .indicator-enter-active, .indicator-leave-active {
-  transition: all .3s;
+  transition: all var(--duration, .3s) var(--ease, ease);
 }
 .indicator-enter-from, .indicator-leave-to {
   width: 0;
@@ -1738,7 +2015,7 @@ kbd + kbd { margin-left: .2em; }
   flex-direction: column;
   background: var(--surface-base);
   color: var(--text-primary);
-  border: 1px solid var(--border-strong);
+  border: var(--border-width, 1px) solid var(--border-strong);
   border-radius: var(--radius);
   position: relative;
   padding: 1.5rem;
@@ -1753,7 +2030,7 @@ kbd + kbd { margin-left: .2em; }
   display: flex;
   justify-content: space-between;
   align-items: center;
-  font-size: 0.8rem;
+  font-size: var(--text-meta);
   color: var(--text-tertiary);
   margin-bottom: 0.75rem;
 }
@@ -1768,7 +2045,7 @@ kbd + kbd { margin-left: .2em; }
 .triage-card-domain {
   /* the excerpt takes the card's slack; the header lines keep their height */
   flex-shrink: 0;
-  font-size: 0.75rem;
+  font-size: var(--text-caption);
   color: var(--text-tertiary);
   margin-top: -0.5rem;
   margin-bottom: 0.75rem;
@@ -1779,8 +2056,8 @@ kbd + kbd { margin-left: .2em; }
 
 .triage-card-title {
   font-family: var(--font-sans);
-  font-size: 1.4rem;
-  font-weight: 600;
+  font-size: var(--text-xl, 1.4rem);
+  font-weight: var(--weight-strong, 600);
   line-height: 1.25;
   margin-top: 0;
   margin-bottom: 0.75rem;
@@ -1794,7 +2071,7 @@ kbd + kbd { margin-left: .2em; }
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  font-size: 1rem;
+  font-size: var(--text-base, 1rem);
   line-height: 1.6;
   color: var(--text-primary);
   overflow-wrap: break-word;
@@ -1823,7 +2100,7 @@ kbd + kbd { margin-left: .2em; }
    expanding never changes the voice. Paragraph breaks survive (pre-line). */
 .triage-card-excerpt {
   white-space: pre-line;
-  font-size: 1rem;
+  font-size: var(--text-base, 1rem);
   line-height: 1.6;
   color: var(--text-secondary);
   /* the one growable region: takes the slack and scrolls when content is
@@ -1869,7 +2146,7 @@ kbd + kbd { margin-left: .2em; }
 }
 .card-listen-btn:disabled {
   /* the icon already rests in graphite; .7 of it read as still live */
-  opacity: .4;
+  opacity: var(--disabled-opacity-icon);
 }
 /* the image's hover text or alt (xkcd keeps its joke there) as a quiet caption */
 .triage-card-caption {
@@ -1899,8 +2176,8 @@ kbd + kbd { margin-left: .2em; }
   align-items: center;
   margin-top: 0.75rem;
   padding-top: 0.5rem;
-  border-top: 1px solid rgba(128,128,128,0.1);
-  font-size: 0.8rem;
+  border-top: var(--border-width, 1px) solid var(--border-subtle);
+  font-size: var(--text-meta);
   /* Muted but legible — 0.35 opacity was well below AA (detector-flagged). */
   color: var(--text-tertiary);
 }
@@ -1921,7 +2198,7 @@ kbd + kbd { margin-left: .2em; }
   font-weight: 600;
   color: #fff;
   opacity: 0;
-  transition: opacity 0.15s ease;
+  transition: opacity var(--duration-fast, .15s) var(--ease, ease);
 }
 
 .card-action-pill.visible {
@@ -1930,8 +2207,7 @@ kbd + kbd { margin-left: .2em; }
 
 .card-action-pill.action-instapaper {
   background: var(--instapaper);
-  /* ink, not white: white on #FF6600 is 2.9:1, ink is about 7:1 */
-  color: #111214;
+  color: var(--on-instapaper);
 }
 
 .card-action-pill.action-read {
@@ -1996,7 +2272,7 @@ kbd + kbd { margin-left: .2em; }
 }
 
 .card-stat-number {
-  font-size: 2rem;
+  font-size: var(--text-2xl, 2rem);
   font-weight: 700;
 }
 
@@ -2005,8 +2281,8 @@ kbd + kbd { margin-left: .2em; }
 }
 
 .card-done-title {
-  font-size: 1.5rem;
-  font-weight: 650;
+  font-size: var(--text-xl, 1.5rem);
+  font-weight: var(--weight-strong, 650);
   letter-spacing: -.01em;
 }
 
@@ -2131,10 +2407,10 @@ kbd + kbd { margin-left: .2em; }
   display: inline-flex;
   align-items: center;
   gap: .35rem;
-  min-height: 2rem;
+  min-height: var(--control-height, 2rem);
   padding: .25rem .85rem;
   /* star is the keeper verb, so it is drawn in the marker */
-  border: 1px solid var(--accent);
+  border: var(--edge-width, 1px) solid var(--accent);
   border-radius: var(--radius);
   background: var(--surface-base);
   color: var(--accent);
@@ -2147,11 +2423,11 @@ kbd + kbd { margin-left: .2em; }
   .card-star-btn:hover { background-color: var(--surface-hover); }
 }
 .card-star-btn:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: var(--focus-offset, 2px);
 }
 @media (pointer: coarse) {
-  .card-star-btn { min-height: 44px; }
+  .card-star-btn { min-height: var(--control-height, 44px); }
 }
 
 /* Card hint copy follows the input: tap on touch, Enter with a keyboard. */
@@ -2176,7 +2452,7 @@ kbd + kbd { margin-left: .2em; }
     left: -.6rem;
     top: 25%;
     height: 50%;
-    border-left: 1px solid var(--border-subtle);
+    border-left: var(--border-width, 1px) solid var(--border-subtle);
   }
 }
 
@@ -2186,7 +2462,7 @@ kbd + kbd { margin-left: .2em; }
   flex-shrink: 0;
   justify-content: space-between;
   padding: .25rem .5rem calc(.25rem + env(safe-area-inset-bottom, 0px));
-  border-top: 1px solid var(--border-subtle);
+  border-top: var(--border-width, 1px) solid var(--border-subtle);
   background: var(--surface-base);
 }
 .reader-nav-btn {
@@ -2203,9 +2479,12 @@ kbd + kbd { margin-left: .2em; }
   cursor: pointer;
 }
 .reader-nav-btn:disabled {
-  opacity: .45;
+  opacity: var(--disabled-opacity);
   cursor: default;
 }
+/* a second cue beside the dim: at the first or last article the arrow goes,
+   keeping its room so the label and Next don't shift */
+.reader-nav-btn:disabled .icon { visibility: hidden; }
 /* the keep verbs between Previous and Next: square 44px icon targets */
 .reader-nav-verbs { display: flex; align-items: center; }
 .reader-nav-icon { justify-content: center; width: 44px; padding: 0; }
@@ -2226,8 +2505,8 @@ kbd + kbd { margin-left: .2em; }
   .reader-nav .slip-compact { display: none; }
 }
 .reader-nav-btn:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
 }
 @media (hover: hover) {
   .reader-nav-btn:hover:not(:disabled) { background-color: var(--surface-hover); }
@@ -2275,6 +2554,14 @@ kbd + kbd { margin-left: .2em; }
 @media (pointer: fine) {
   .card-undo-toast:not(.floating) .card-undo-btn { min-height: 36px; }
 }
+/* a plain toast in the same slot: the same pill, in the flow, not fixed */
+.app-toast.app-toast-docked {
+  position: static;
+  transform: none;
+  justify-self: center;
+  align-self: center;
+  z-index: auto;
+}
 .card-undo-toast.floating {
   position: fixed;
   left: 50%;
@@ -2297,15 +2584,14 @@ kbd + kbd { margin-left: .2em; }
   border: none;
   border-radius: var(--radius);
   background: transparent;
-  /* the toast is always dark; lighten the chosen accent for legibility on it */
-  color: color-mix(in oklab, var(--accent), white 35%);
+  color: var(--accent-on-toast);
   font-weight: 600;
   font-size: var(--text-small);
   cursor: pointer;
 }
 
 .undo-enter-active, .undo-leave-active {
-  transition: opacity .2s ease;
+  transition: opacity var(--duration, .2s) var(--ease, ease);
 }
 .undo-enter-from, .undo-leave-to {
   opacity: 0;
@@ -2325,9 +2611,19 @@ a:focus-visible,
 .form-control:focus-visible,
 [role="button"]:focus-visible,
 [tabindex]:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: var(--focus-offset, 2px);
   border-radius: var(--radius-control);
+}
+
+/* A toolbar is barely taller than its controls under the Outpost theme's
+   sizes, so a ring offset outward would be cut off by the window's edge
+   and the column below: there it keeps to the room the bar has, flush
+   with the control when that is all. Outside the theme the sizes are unset
+   and the offset is the usual one. */
+.toolbar .toolbar-item:focus-visible,
+.toolbar .toolbar-search:focus-visible {
+  outline-offset: min(var(--focus-offset, 2px), calc((var(--toolbar-height, 6rem) - var(--control-height, 0px)) / 2 - var(--focus-width, 2px)));
 }
 
 /* the triage card takes focus on entry only as the keyboard's home (Enter
@@ -2337,19 +2633,19 @@ a:focus-visible,
 /* inset rings inside clipped/scrolling containers so they aren't cropped */
 .content:focus-visible,
 .content pre:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
 }
 
 .settings-dropdown .dropdown-item:focus-visible,
 .dropdown-item:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
 }
 
 .selectgroup input:focus-visible + .selectgroup-label {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
 }
 
 /* Respect reduced-motion: collapse all motion to effectively instant.
@@ -2416,8 +2712,8 @@ body[data-motion="reduce"] *::after {
 }
 
 .accent-swatch:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: var(--focus-offset, 2px);
 }
 
 /* Swatch preview colors mirror the [data-accent] --accent values above so the
@@ -2459,6 +2755,12 @@ body[data-motion="reduce"] *::after {
   .custom-modal .modal-close {
     min-width: 44px;
     min-height: 44px;
+  }
+  .custom-modal .modal-body:has(> .modal-close) {
+    padding-right: 3.5rem;
+  }
+  .custom-modal .modal-body:has(> .modal-close) > .modal-close {
+    margin-right: -3rem;
   }
   .custom-modal .form-control,
   .custom-modal .btn,
@@ -2502,7 +2804,7 @@ body[data-motion="reduce"] *::after {
   pointer-events: none;
 }
 
-.toast-enter-active, .toast-leave-active { transition: opacity .2s ease, transform .2s ease; }
+.toast-enter-active, .toast-leave-active { transition: opacity var(--duration, .2s) var(--ease, ease), transform var(--duration, .2s) var(--ease, ease); }
 .toast-enter-from, .toast-leave-to { opacity: 0; transform: translate(-50%, 0.5rem); }
 
 /* Undo variant of the toast: same dark pill, but interactive (the Undo button
@@ -2520,9 +2822,7 @@ body[data-motion="reduce"] *::after {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  /* Lighten the accent toward white for legibility on the always-dark pill,
-     matching the swipe undo button. */
-  color: color-mix(in srgb, var(--accent) 65%, white);
+  color: var(--accent-on-toast);
 }
 /* Outbox chip: writes waiting to reach the server. Same dark pill as the
    toasts, but it stays until they're saved; Retry sends them now. */
@@ -2548,14 +2848,14 @@ body[data-motion="reduce"] *::after {
   font: inherit;
   font-weight: 600;
   cursor: pointer;
-  color: color-mix(in srgb, var(--accent) 65%, white);
+  color: var(--accent-on-toast);
 }
 .sync-chip-btn:disabled {
-  color: rgba(255, 255, 255, .6);
+  color: color-mix(in srgb, var(--on-toast) 60%, transparent);
   cursor: default;
 }
 .sync-chip-btn:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--on-toast);
   outline-offset: -2px;
 }
 /* lists and reader: floating where the toast sits, stepping up over a toast
@@ -2567,7 +2867,7 @@ body[data-motion="reduce"] *::after {
   bottom: calc(1.5rem + env(safe-area-inset-bottom));
   z-index: 1099;
   box-shadow: inset 0 0 0 1px var(--toast-edge), var(--shadow-float);
-  transition: bottom .2s ease;
+  transition: bottom var(--duration, .2s) var(--ease, ease);
 }
 .sync-chip-float.lifted {
   bottom: calc(4.5rem + env(safe-area-inset-bottom));
@@ -2596,14 +2896,14 @@ body[data-motion="reduce"] *::after {
 .toast-kbd {
   margin-left: .4rem;
   padding: 0 .3rem;
-  border: 1px solid rgba(255, 255, 255, .35);
+  border: 1px solid color-mix(in srgb, var(--on-toast) 35%, transparent);
   border-radius: var(--radius-control);
   background: none;
-  color: rgba(255, 255, 255, .8);
-  font: 600 .7rem/1.4 var(--font-sans);
+  color: color-mix(in srgb, var(--on-toast) 80%, transparent);
+  font: 600 max(var(--text-floor, 0px), calc(var(--text-base, 1rem) * .7))/1.4 var(--font-sans);
 }
 .app-toast-btn:focus-visible {
-  outline: 2px solid #fff;
+  outline: 2px solid var(--on-toast);
   outline-offset: 2px;
   border-radius: var(--radius-control);
 }
@@ -2618,7 +2918,7 @@ body[data-motion="reduce"] *::after {
   color: inherit;
   cursor: pointer;
   opacity: 0;
-  transition: opacity .12s ease;
+  transition: opacity var(--duration-fast, .12s) var(--ease, ease);
 }
 /* The folder disclosure: a button laid over the icon slot its row's label
    keeps, centred on it. 24px to point at, a thumb's 44px on touch; it can
@@ -2642,8 +2942,8 @@ body[data-motion="reduce"] *::after {
   cursor: pointer;
 }
 .folder-toggle:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
 }
 @media (pointer: coarse) {
   .folder-toggle {
@@ -2677,8 +2977,8 @@ body[data-motion="reduce"] *::after {
 }
 .feed-row-menu:focus-visible {
   opacity: 1;
-  outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline: var(--focus-width, 2px) solid var(--focus-ring);
+  outline-offset: calc(var(--focus-width, 2px) * -1);
   border-radius: var(--radius);
 }
 @media (hover: none) {
@@ -2742,12 +3042,12 @@ body[data-motion="reduce"] *::after {
 .settings-panel .settings-group { margin-bottom: 2rem; }
 .settings-panel .settings-group:last-child { margin-bottom: .5rem; }
 .settings-panel .settings-title {
-  font-size: 1rem;
-  font-weight: 650;
+  font-size: var(--text-base, 1rem);
+  font-weight: var(--weight-strong, 650);
   color: var(--text-primary);
   padding-bottom: .35rem;
   margin-bottom: .9rem;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-width, 1px) solid var(--border-subtle);
 }
 .settings-panel .settings-section { margin-bottom: 1rem; }
 .settings-panel .settings-saved { min-height: 1.2em; color: var(--text-secondary); }
@@ -2756,7 +3056,7 @@ body[data-motion="reduce"] *::after {
 /* Feed health: a plain maintenance list, one feed per row, the reason under
    its name and the fixes at the right; they wrap under it on a phone. */
 .health-group + .health-group { margin-top: 1.25rem; }
-.health-report { transition: opacity .15s ease-out; }
+.health-report { transition: opacity var(--duration-fast, .15s) var(--ease, ease-out); }
 .health-report[aria-busy="true"] { opacity: .55; }
 .health-group-head {
   display: flex;
@@ -2781,7 +3081,7 @@ body[data-motion="reduce"] *::after {
   align-items: center;
   gap: .5rem .75rem;
   padding: .55rem 0;
-  border-bottom: 1px solid var(--border-subtle);
+  border-bottom: var(--border-width, 1px) solid var(--border-subtle);
 }
 .health-row:last-child { border-bottom: 0; }
 .health-text { flex: 1 1 12rem; min-width: 0; }
@@ -2801,7 +3101,7 @@ body[data-motion="reduce"] *::after {
   cursor: pointer;
 }
 .health-feed:hover { text-decoration: underline; text-underline-offset: .15em; }
-.health-feed:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.health-feed:focus-visible { outline: var(--focus-width, 2px) solid var(--focus-ring); outline-offset: var(--focus-offset, 2px); }
 /* a landing point for the palette's Feed health, not a control: no ring */
 #set-feed-health:focus { outline: none; }
 .health-reason {
@@ -2850,10 +3150,17 @@ body[data-motion="reduce"] *::after {
 }
 .settings-panel .settings-label {
   display: block;
-  font-size: .8rem;
+  font-size: var(--text-meta);
   color: var(--text-tertiary);
   margin-bottom: .35rem;
 }
+/* a line saying where a setting's value comes from (the Outpost theme) */
+.settings-panel .settings-note {
+  font-size: var(--text-meta);
+  color: var(--text-secondary);
+  margin: .4rem 0 0;
+}
+.settings-panel .settings-label + .settings-note { margin-top: 0; }
 
 /* ── Purposeful motion ─────────────────────────────────
    Smooth the high-frequency state changes (hover/selection) and gently
@@ -2864,11 +3171,13 @@ body[data-motion="reduce"] *::after {
 .dropdown-item,
 .btn,
 .accent-swatch {
-  transition: background-color .12s ease, color .12s ease, border-color .12s ease;
+  transition-property: background-color, color, border-color;
+  transition-duration: var(--duration-fast, .12s);
+  transition-timing-function: var(--ease, ease);
 }
 
 .content-wrapper {
-  animation: article-in .18s ease both;
+  animation: article-in var(--duration, .18s) var(--ease, ease) both;
 }
 @keyframes article-in {
   from { opacity: 0; transform: translateY(4px); }
@@ -2920,23 +3229,23 @@ body[data-motion="reduce"] *::after {
    marker); dividers between segments. */
 .segmented {
   display: flex;
-  border: 1px solid var(--border-strong);
+  border: var(--edge-width, 1px) solid var(--border-strong);
   border-radius: var(--radius);
   overflow: hidden;
 }
 .segmented > * {
   flex: 1;
-  min-height: 36px;
+  min-height: var(--control-height, 36px);
   display: flex;
   align-items: center;
   justify-content: center;
   padding: .4rem .5rem;
   text-align: center;
-  border-left: 1px solid var(--border-subtle);
+  border-left: var(--border-width, 1px) solid var(--border-subtle);
 }
 .segmented > *:first-child { border-left: 0; }
 /* full 44px targets where a finger presses them; a desk needs less weight */
-@media (pointer: coarse) { .segmented > * { min-height: 44px; } }
+@media (pointer: coarse) { .segmented > * { min-height: var(--control-height, 44px); } }
 .segmented > button {
   background: transparent;
   color: var(--text-primary);
@@ -2945,9 +3254,11 @@ body[data-motion="reduce"] *::after {
 }
 @media (hover: hover) { .segmented > button:hover { background: var(--surface-hover); } }
 .segmented > button.active { background: var(--ink-select); color: var(--on-ink-select); }
-.segmented > button:disabled { opacity: .4; cursor: not-allowed; }
+.segmented > button:disabled { opacity: var(--disabled-opacity); cursor: not-allowed; }
+/* the Auto refresh stepper's buttons are glyphs alone */
+.segmented-stepper > button:disabled { opacity: var(--disabled-opacity-icon); }
 .segmented > button:disabled:hover { background: transparent; }
-.segmented > button:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: -2px; }
+.segmented > button:focus-visible { outline: var(--focus-width, 2px) solid var(--focus-ring); outline-offset: calc(var(--focus-width, 2px) * -1); }
 .segmented-value { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
 /* Below desk width the reader replaces the list, so it needs a way back;
@@ -2991,7 +3302,7 @@ body[data-motion="reduce"] *::after {
   border-radius: var(--radius);
   background: var(--surface-raised);
   color: var(--text-primary);
-  box-shadow: var(--shadow-float);
+  box-shadow: var(--shadow-2, var(--shadow-float));
   transform: translateY(-200%);
 }
 .skip-link:focus { transform: none; }
@@ -3003,7 +3314,26 @@ body[data-motion="reduce"] *::after {
    wordmark steps aside until there is room for both. Narrow sidebars keep
    the icons; the stack heading names the view either way. */
 .view-toolbar { container-type: inline-size; }
-.view-label { display: none; font-size: .8rem; font-weight: 600; }
+/* the Outpost theme's type can run larger than yarr's 15px, so in a sidebar
+   about as narrow as its default 300px the labels sit closer and the row
+   still fits */
+@container (max-width: 339px) {
+  .view-toolbar .toolbar-item {
+    padding-left: var(--view-item-pad, var(--space, .5rem));
+    padding-right: var(--view-item-pad, var(--space, .5rem));
+  }
+}
+.view-label { display: none; font-size: var(--text-meta); font-weight: 600; }
+/* The labels' width is the font's: in a sans wider than the one the
+   breakpoints were judged in (the Outpost theme's system-ui on Linux) the
+   row ran past its column and the menu slid under the article list, where
+   it couldn't be clicked. The labels give way instead, the menu never. Desk
+   layout only, so a phone's controls keep their 44px minimum. */
+.view-toolbar > .settings-dropdown { flex-shrink: 0; }
+@media (min-width: 992px) {
+  .view-toolbar > .toolbar-item { min-width: 0; }
+  .view-toolbar .view-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
 @container (min-width: 280px) {
   .view-toolbar .view-label { display: inline; }
   .view-toolbar .view-icon { display: none; }
@@ -3013,6 +3343,18 @@ body[data-motion="reduce"] *::after {
   @container (min-width: 380px) {
     .view-toolbar .wordmark { display: inline-flex !important; }
   }
+}
+/* Behind Outpost the way home to the portal leads the row, so the views
+   keep their icons until there is room for their names too, and yarr's name
+   stands beside the way home wherever it fits, phones included (the
+   service spec's phone bar: the way home and the app's name at the start). */
+.view-toolbar.has-portal .wordmark { display: none !important; }
+@container (min-width: 340px) {
+  .view-toolbar.has-portal .wordmark { display: inline-flex !important; }
+}
+@container (max-width: 459.98px) {
+  .view-toolbar.has-portal .view-label { display: none; }
+  .view-toolbar.has-portal .view-icon { display: inline-block; }
 }
 
 /* the byline feed name is a link-sized word; on touch give it a finger's
@@ -3025,14 +3367,14 @@ body[data-motion="reduce"] *::after {
    beside Star, quieter than the keeper verb. On a phone it takes Listen's
    room in the legend; Listen stays in the reader. */
 .card-legend-btn.card-skip-btn {
-  min-height: 2rem;
+  min-height: var(--control-height, 2rem);
   margin: 0 .5rem 0 0;
   padding: .25rem .85rem;
-  border: 1px solid var(--border-strong);
+  border: var(--edge-width, 1px) solid var(--border-strong);
   background: var(--surface-base);
   color: var(--text-primary);
 }
-@media (pointer: coarse) { .card-legend-btn.card-skip-btn { min-height: 44px; } }
+@media (pointer: coarse) { .card-legend-btn.card-skip-btn { min-height: var(--control-height, 44px); } }
 @media (max-width: 767.98px) {
   .card-view-legend.has-skip .card-listen-btn { display: none; }
   .card-view-legend.has-skip .card-star-btn { margin-right: 0 !important; }

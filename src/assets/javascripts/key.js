@@ -1,3 +1,11 @@
+// A smooth scroll is motion the theme's durations can't reach, so it stops
+// for a reader who asked for less: the OS setting or the in-app Motion.
+function scrollBehavior() {
+  var reduce = document.body.dataset.motion === 'reduce' ||
+    (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  return reduce ? 'auto' : 'smooth'
+}
+
 var helperFunctions = {
   scrollContent: function(direction) {
     var padding = 40
@@ -8,7 +16,7 @@ var helperFunctions = {
     var newpos = scroll.scrollTop + (height - padding) * direction
 
     if (typeof scroll.scrollTo == 'function') {
-      scroll.scrollTo({top: newpos, left: 0, behavior: 'smooth'})
+      scroll.scrollTo({top: newpos, left: 0, behavior: scrollBehavior()})
     } else {
       scroll.scrollTop = newpos
     }
@@ -23,7 +31,7 @@ var helperFunctions = {
 
     // a held key repeats faster than a smooth scroll settles; jump instead
     if (typeof scroll.scrollTo == 'function' && !repeat) {
-      scroll.scrollTo({top: newpos, left: 0, behavior: 'smooth'})
+      scroll.scrollTo({top: newpos, left: 0, behavior: scrollBehavior()})
     } else {
       scroll.scrollTop = newpos
     }
@@ -32,6 +40,27 @@ var helperFunctions = {
 
 // h/l walk this list; j/k act on whichever column is current.
 var keyColumns = ['feeds', 'items', 'article']
+var keyColumnIds = {feeds: 'col-feed-list', items: 'col-item-list', article: 'col-item'}
+// whether the layout is showing a column right now (the responsive rules
+// hide some at tablet and phone widths)
+function columnVisible(name) {
+  var el = document.getElementById(keyColumnIds[name])
+  return !!el && el.getClientRects().length > 0
+}
+// Opening an article (j/k, a tap) or picking a feed can hide the column the
+// marker is on. Before acting, move the marker to the nearest column that is
+// showing, preferring the one to its right, so keys act on what's on screen.
+function syncKeyColumn() {
+  if (columnVisible(vm.keyColumn)) return
+  var i = keyColumns.indexOf(vm.keyColumn)
+  for (var d = 1; d < keyColumns.length; d++) {
+    var right = keyColumns[i + d], left = keyColumns[i - d]
+    if (right && columnVisible(right)) { vm.keyColumn = right; return }
+    if (left && columnVisible(left)) { vm.keyColumn = left; return }
+  }
+}
+// the feed h left on the way back to the feed list, so l returns to it
+var feedBeforeBack = ''
 var shortcutFunctions = {
   openItemLink: function() {
     var link = vm.itemSelectedDetails && safeLink(vm.itemSelectedDetails.link)
@@ -80,6 +109,7 @@ var shortcutFunctions = {
     shortcutFunctions.stepInColumn(-1, event)
   },
   stepInColumn(direction, event) {
+    syncKeyColumn()
     if (vm.keyColumn === 'feeds') {
       vm.navigateToFeed(direction)
     } else if (vm.keyColumn === 'article' && vm.itemSelected != null && !vm.itemUnavailable) {
@@ -96,8 +126,24 @@ var shortcutFunctions = {
   },
   moveColumn(direction) {
     vm.keyColumnShown = true
+    syncKeyColumn()
     var next = keyColumns[keyColumns.indexOf(vm.keyColumn) + direction]
     if (!next) return
+    // At tablet and phone widths a column can be hidden (#211). Moving onto
+    // one shows it the way the back buttons and a tap would, rather than
+    // putting the marker somewhere nobody can see.
+    if (!columnVisible(next)) {
+      if (next === 'feeds') {
+        vm.closeArticle()
+        feedBeforeBack = vm.feedSelected
+        vm.feedSelected = null
+      } else if (next === 'items') {
+        // back from the article, or on from the feed list to the feed h
+        // left (All Feeds when none, as a fresh phone opens)
+        vm.closeArticle()
+        if (vm.feedSelected === null) vm.feedSelected = feedBeforeBack || ''
+      }
+    }
     if (next === 'article' && vm.itemSelected == null) {
       // nothing open: reopen the article last closed, else open the first,
       // and step into it

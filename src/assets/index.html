@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <title>yarr!</title>
     <link rel="preload" href="./static/fonts/hanken-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+    {% if .gateway %}<link rel="stylesheet" href="/.outpost/theme.css">{% end %}
     <link rel="stylesheet" href="./static/stylesheets/base.css">
     <link rel="stylesheet" href="./static/stylesheets/app.css">
     <link rel="icon" href="./static/graphicarts/favicon.svg" type="image/svg+xml">
@@ -34,15 +35,27 @@
     <script>
         // First-run default: when no explicit theme is chosen ("auto"), follow
         // the OS. Runs before #app paints (which is v-cloak-hidden) to avoid a flash.
+        // The Outpost theme takes the scheme its own stylesheet resolved to,
+        // and only when that stylesheet is there (app.js applyTheme).
         (function () {
-            if (document.body.getAttribute('data-theme-pref') === 'auto') {
-                var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+            var pref = document.body.getAttribute('data-theme-pref')
+            var root = getComputedStyle(document.documentElement)
+            var outpost = pref === 'outpost' && root.getPropertyValue('--op-bg').trim()
+            var dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches
+            if (outpost) {
+                // one keyword is the rendition in force; "light dark" (auto)
+                // leaves it to the device
+                var scheme = root.colorScheme.trim().split(/\s+/)
+                if (scheme.length === 1 && (scheme[0] === 'dark' || scheme[0] === 'light')) dark = scheme[0] === 'dark'
+                document.body.className = 'theme-' + (dark ? 'dark' : 'light')
+                document.body.setAttribute('data-outpost', '')
+            } else if (pref === 'auto' || pref === 'outpost') {
                 document.body.className = 'theme-' + (dark ? 'dark' : 'light')
             }
             // sync the browser-chrome color to the resolved theme before paint so
             // dark users don't get a white bar until Vue mounts (updateMetaTheme).
             var m = document.querySelector('meta[name=theme-color]')
-            if (m) m.content = document.body.className.indexOf('theme-dark') !== -1 ? '#141618' : '#F6F7F5'
+            if (m) m.content = outpost || (document.body.className.indexOf('theme-dark') !== -1 ? '#141618' : '#F6F7F5')
         })()
     </script>
     <!-- #app is the Vue mount container; Vue 3 ignores :class here, so the
@@ -58,7 +71,12 @@
              card with the main-region key instead of finding none. -->
         <div id="col-feed-list" :role="cardMode ? 'main' : 'navigation'" :aria-label="cardMode ? 'Triage' : 'Feeds'" class="vh-100 position-relative d-flex flex-column flex-shrink-0" :style="{width: feedListWidth+'px'}">
             <drag :width="feedListWidth" @resize="resizeFeedList"></drag>
-            <div class="p-2 toolbar view-toolbar d-flex align-items-center">
+            <div class="p-2 toolbar view-toolbar d-flex align-items-center" :class="{'has-portal': frame}">
+                <!-- behind Outpost the way home to the portal comes first, from
+                     its frame.json; outside it there is none (readFrame) -->
+                <a class="toolbar-item portal-link" v-if="frame" :href="frame.portalURL" :aria-label="'Back to ' + frame.portalName" :title="'Back to ' + frame.portalName">
+                    <span class="icon">{% inline "chevron-left.svg" %}</span><span class="portal-link-label">{{ frame.portalName }}</span>
+                </a>
                 <div class="icon mx-2">{% inline "anchor.svg" %}</div>
                 <span class="wordmark d-none d-md-inline-flex">yarr</span>
                 <div class="flex-grow-1 toolbar-lead"></div>
@@ -137,9 +155,11 @@
                         <span class="icon mr-1">{% inline "log-out.svg" %}</span>
                         Log out
                     </button>
-                    <!-- behind Outpost's gateway: its sign-out ends the whole Outpost login -->
-                    <div class="dropdown-divider" v-if="gateway"></div>
-                    <form method="post" action="/.outpost/logout" v-if="gateway">
+                    <!-- behind Outpost's gateway: who is signed in, and its
+                         sign-out, which ends the whole Outpost login -->
+                    <div class="dropdown-divider" v-if="outpostSignOut || (frame && frame.user)"></div>
+                    <div class="dropdown-caption dropdown-user" v-if="frame && frame.user">Signed in as {{ frame.user }}</div>
+                    <form method="post" :action="outpostSignOut" v-if="outpostSignOut">
                         <button type="submit" class="dropdown-item">
                             <span class="icon mr-1">{% inline "log-out.svg" %}</span>
                             Sign out of Outpost
@@ -203,12 +223,16 @@
                     <div class="card-view-action" id="card-action-indicator"></div>
                     <!-- undo last swipe; on the done screen it floats in the thumb zone -->
                     <transition name="undo">
-                        <div class="card-undo-toast" :class="{floating: cardDone}" v-if="cardUndo"
+                        <div class="card-undo-toast" :class="{floating: cardDone}" v-if="cardUndo && !toastDocked"
                              @mouseenter="pauseCardUndo()" @mouseleave="resumeCardUndo()"
                              @focusin="pauseCardUndo()" @focusout="resumeCardUndo()">
                             <span class="card-undo-label">{{ cardUndoLabel }}</span>
                             <button type="button" class="card-undo-btn" @click="undoCardAction()" aria-keyshortcuts="u">Undo<kbd class="toast-kbd d-none d-md-inline-flex">u</kbd></button>
                         </div>
+                    </transition>
+                    <!-- a plain toast docks here too, never over Star or Listen -->
+                    <transition name="undo">
+                        <div class="app-toast app-toast-docked" v-if="toastDocked">{{ toast.text }}</div>
                     </transition>
                 </div>
                 <!-- writes waiting to reach the server: in the flow above the
@@ -570,9 +594,9 @@
                         <span class="icon">{% inline "typography.svg" %}</span>
                     </template>
 
-                    <button class="dropdown-item" :class="{active: !theme.font}" @click.stop="theme.font = ''">sans-serif</button>
-                    <button class="dropdown-item font-serif" :class="{active: theme.font == 'serif'}" @click.stop="theme.font = 'serif'">serif</button>
-                    <button class="dropdown-item font-monospace" :class="{active: theme.font == 'monospace'}" @click.stop="theme.font = 'monospace'">monospace</button>
+                    <button class="dropdown-item" :class="{active: !readingFont}" @click.stop="setReadingFont('')">sans-serif</button>
+                    <button class="dropdown-item font-serif" :class="{active: readingFont == 'serif'}" @click.stop="setReadingFont('serif')">serif</button>
+                    <button class="dropdown-item font-monospace" :class="{active: readingFont == 'monospace'}" @click.stop="setReadingFont('monospace')">monospace</button>
 
                     <div class="d-flex text-center">
                         <button class="dropdown-item" style="font-size: 0.8rem" @click.stop="incrFont(-1)" aria-label="Smaller text" title="Smaller text">A</button>
@@ -640,6 +664,7 @@
                    :class="{disabled: !itemSelectedDetails.link}"
                    :href="safeLink(itemSelectedDetails.link) || null"
                    :aria-disabled="!itemSelectedDetails.link"
+                   :role="itemSelectedDetails.link ? null : 'link'"
                    rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer" title="Open Link (o)" aria-label="Open original link in a new tab" aria-keyshortcuts="o"
                    @click="itemSelectedDetails.link && noteOpened(itemSelectedDetails.id)">
                     <span class="icon">{% inline "external-link.svg" %}</span>
@@ -692,6 +717,7 @@
                        :class="{disabled: !itemSelectedDetails.link}"
                        :href="safeLink(itemSelectedDetails.link) || null"
                        :aria-disabled="!itemSelectedDetails.link"
+                       :role="itemSelectedDetails.link ? null : 'link'"
                        rel="noopener noreferrer" target="_blank" referrerpolicy="no-referrer"
                        @click="itemSelectedDetails.link && noteOpened(itemSelectedDetails.id)">
                         <span class="icon mr-1">{% inline "external-link.svg" %}</span>
@@ -797,7 +823,7 @@
             </nav>
         </div>
         <modal :open="!!settings" @hide="settings = ''" :label="({settings: 'Settings', shortcuts: 'Keyboard shortcuts', create: 'New feed'})[settings] || 'Dialog'">
-            <button class="btn btn-link modal-close outline-none float-right p-2 mr-n2 mt-n2" style="line-height: 1" aria-label="Close" @click="settings = ''">
+            <button class="btn btn-link modal-close outline-none float-right p-2" style="line-height: 1" aria-label="Close" @click="settings = ''">
                 <span class="icon">{% inline "x.svg" %}</span>
             </button>
             <div v-if="settings=='settings'" class="settings-panel">
@@ -808,12 +834,17 @@
                     <div class="settings-section">
                         <span class="settings-label" id="set-theme">Theme</span>
                         <div class="segmented" role="group" aria-labelledby="set-theme">
-                            <button :aria-label="t" :aria-pressed="(theme.name == t) ? 'true' : 'false'" :class="{active: theme.name == t}" @click.stop="theme.name = t" v-for="t in ['auto', 'light', 'dark']">{{ t[0].toUpperCase() + t.slice(1) }}</button>
+                            <button :aria-label="t" :aria-pressed="(theme.name == t) ? 'true' : 'false'" :class="{active: theme.name == t}" @click.stop="theme.name = t" v-for="t in themeChoices"
+                                    :disabled="t == 'outpost' && !outpostServed && theme.name != 'outpost'" :aria-describedby="(t == 'outpost' && (outpostActive || !outpostServed)) ? 'set-theme-note' : null">{{ t[0].toUpperCase() + t.slice(1) }}</button>
                         </div>
+                        <p class="settings-note" id="set-theme-note" v-if="outpostActive">Matches your Outpost; colours come from its theme.</p>
+                        <p class="settings-note" id="set-theme-note" v-else-if="themeChoices.includes('outpost') && !outpostServed">Outpost’s theme isn’t reaching this page, so yarr’s own colours show.</p>
                     </div>
                     <div class="settings-section">
                         <span class="settings-label" id="set-filing-colour">Filing colour</span>
-                        <div class="accent-swatches" role="group" aria-labelledby="set-filing-colour">
+                        <!-- the Outpost theme brings its own accent -->
+                        <p class="settings-note" v-if="outpostActive">Set by the Outpost theme. Choose Auto, Light or Dark to pick your own.</p>
+                        <div class="accent-swatches" role="group" aria-labelledby="set-filing-colour" v-else>
                             <button class="accent-swatch" :class="'swatch-'+a" :aria-label="a" :aria-pressed="(theme.accent == a) ? 'true' : 'false'" @click.stop="theme.accent = a" v-for="a in ['blue','teal','green','violet','rose','amber','slate']">
                                 <span class="accent-check" v-if="theme.accent == a">{% inline "check.svg" %}</span>
                             </button>
@@ -908,7 +939,7 @@
                     <div class="settings-title" role="heading" aria-level="3">Subscriptions</div>
                     <div class="settings-section">
                         <span class="settings-label" id="set-auto-refresh">Auto refresh</span>
-                        <div class="segmented" role="group" aria-labelledby="set-auto-refresh">
+                        <div class="segmented segmented-stepper" role="group" aria-labelledby="set-auto-refresh">
                             <button @click.stop="changeRefreshRate(-1)" :disabled="!refreshRate" aria-label="less frequent">
                                 <span class="icon">{% inline "chevron-down.svg" %}</span>
                             </button>
@@ -1072,7 +1103,7 @@
         <!-- names the column j/k now act on, as h/l (or a click) move it -->
         <div class="sr-only" aria-live="polite">{{ keyColumnAnnouncement }}</div>
         <transition name="toast">
-            <div class="app-toast" v-if="toast">{{ toast.text }}</div>
+            <div class="app-toast" v-if="toast && !toastDocked">{{ toast.text }}</div>
         </transition>
         <!-- writes waiting to reach the server (outbox.js); triage shows its
              own copy above the verbs. One persistent chip, not a toast per

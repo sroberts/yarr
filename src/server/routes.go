@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"log/slog"
 	"net/http"
 	"path/filepath"
 	"reflect"
@@ -19,6 +20,7 @@ import (
 	"github.com/nkanaev/yarr/src/content/readability"
 	"github.com/nkanaev/yarr/src/content/sanitizer"
 	"github.com/nkanaev/yarr/src/content/silo"
+	"github.com/nkanaev/yarr/src/redact"
 	"github.com/nkanaev/yarr/src/server/auth"
 	"github.com/nkanaev/yarr/src/server/gzip"
 	"github.com/nkanaev/yarr/src/server/opml"
@@ -197,7 +199,7 @@ func (s *Server) handleFolderList(c *router.Context) {
 	} else if c.Req.Method == "POST" {
 		var body FolderCreateForm
 		if err := json.NewDecoder(c.Req.Body).Decode(&body); err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			c.Out.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -221,7 +223,7 @@ func (s *Server) handleFolder(c *router.Context) {
 	if c.Req.Method == "PUT" {
 		var body FolderUpdateForm
 		if err := json.NewDecoder(c.Req.Body).Decode(&body); err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			c.Out.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -244,7 +246,7 @@ func (s *Server) handleFilterList(c *router.Context) {
 	} else if c.Req.Method == "POST" {
 		var body FilterCreateForm
 		if err := json.NewDecoder(c.Req.Body).Decode(&body); err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			c.Out.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -376,7 +378,7 @@ func (s *Server) handleFeedList(c *router.Context) {
 	} else if c.Req.Method == "POST" {
 		var form FeedCreateForm
 		if err := json.NewDecoder(c.Req.Body).Decode(&form); err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			c.Out.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -384,7 +386,7 @@ func (s *Server) handleFeedList(c *router.Context) {
 		result, err := worker.DiscoverFeed(form.Url)
 		switch {
 		case err != nil:
-			log.Printf("Faild to discover feed for %s: %s", form.Url, err)
+			log.Printf("Faild to discover feed for %s: %s", redact.URL(form.Url), redact.Err(err))
 			c.JSON(http.StatusOK, map[string]string{"status": "notfound"})
 		case len(result.Sources) > 0:
 			c.JSON(http.StatusOK, map[string]interface{}{"status": "multiple", "choice": result.Sources})
@@ -432,7 +434,7 @@ func (s *Server) handleFeed(c *router.Context) {
 		}
 		body := make(map[string]interface{})
 		if err := json.NewDecoder(c.Req.Body).Decode(&body); err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			c.Out.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -495,7 +497,7 @@ func (s *Server) handleItem(c *router.Context) {
 	} else if c.Req.Method == "PUT" {
 		var body ItemUpdateForm
 		if err := json.NewDecoder(c.Req.Body).Decode(&body); err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			c.Out.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -602,7 +604,7 @@ func (s *Server) handleItemInstapaper(c *router.Context) {
 		if errors.Is(err, errInstapaperNotConfigured) {
 			status = http.StatusBadRequest
 		} else {
-			log.Print(err)
+			slog.Error(redact.Err(err))
 		}
 		c.JSON(status, map[string]string{"error": instapaperMessage(err)})
 		return
@@ -639,12 +641,12 @@ func (s *Server) handleOPMLImport(c *router.Context) {
 	if c.Req.Method == "POST" {
 		file, _, err := c.Req.FormFile("opml")
 		if err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			return
 		}
 		doc, err := opml.Parse(file)
 		if err != nil {
-			log.Print(err)
+			slog.Error(err.Error())
 			c.Out.WriteHeader(http.StatusBadRequest)
 			return
 		}
@@ -722,13 +724,13 @@ func (s *Server) handlePageCrawl(c *router.Context) {
 		return
 	}
 	if isInternalFromURL(url) {
-		log.Printf("attempt to access internal IP %s from %s", url, c.Req.RemoteAddr)
+		log.Printf("attempt to access internal IP %s from %s", redact.URL(url), c.Req.RemoteAddr)
 		return
 	}
 
 	body, err := worker.GetBody(url)
 	if err != nil {
-		log.Print(err)
+		slog.Error(redact.Err(err))
 		c.Out.WriteHeader(http.StatusBadRequest)
 		return
 	}

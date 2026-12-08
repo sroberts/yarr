@@ -78,9 +78,19 @@ restarts yarr with backoff instead of leaving it down.
 
 ## logging
 
-yarr logs to stdout unbuffered, with no ANSI escapes, so `outpost logs yarr`
-shows everything. Do not pass `--log-file` under Outpost: it redirects logs into
-a file Outpost neither captures nor rotates. yarr warns if you do.
+yarr writes one JSON object per line, unbuffered and with no ANSI escapes,
+with the level under `level` and the message under `msg` (spec §7), so
+`outpost logs yarr` can filter by level:
+
+```
+{"time":"…","level":"WARN","source":"main.go:181","msg":"$YARR_ADDR (127.0.0.1:9) disagrees with $OUTPOST_PORT (7314), using $OUTPOST_PORT"}
+```
+
+`source` is the file and line that logged it. Trouble goes to stderr: `WARN`
+and `ERROR` lines there, everything else (`INFO`) on stdout. A fatal startup
+error is an `ERROR` line on stderr followed by a non-zero exit. Do not pass
+`--log-file` under Outpost: it sends both streams into a file Outpost neither
+captures nor rotates. yarr warns if you do.
 
 ## behind the login gateway
 
@@ -97,23 +107,30 @@ every request has been signed in before it arrives. yarr then:
   the gateway isn't the only thing on the machine: any other process could
   connect to it directly. So every request but the `/up` healthcheck must carry
   a valid `X-Outpost-Identity`: an EdDSA JWT signed by a key from
-  `$OUTPOST_JWKS_URL`, issued by `$OUTPOST_ISSUER`, unexpired, and for the host
-  the request was sent to. Anything else gets `401`, or `503` if yarr can't
-  fetch the keys at all. Outpost sets both variables alongside
-  `OUTPOST_AUTH=gateway`; if either is missing, yarr refuses to start. Keys are
+  `$OUTPOST_JWKS_URL`, issued by `$OUTPOST_ISSUER`, unexpired, and minted for
+  yarr: its `svc` claim must be `$OUTPOST_SERVICE`. Anything else gets `401`,
+  or `503` if yarr can't fetch the keys at all. Outpost sets `OUTPOST_ISSUER`
+  and `OUTPOST_JWKS_URL` alongside `OUTPOST_AUTH=gateway`, and
+  `OUTPOST_SERVICE` always; if any of the three is missing, yarr refuses to
+  start. Keys are
   cached for five minutes and refetched when a token names a new one. While
   the gateway is unreachable, a cached key keeps working for up to a day after
   the last successful fetch (Outpost's grace for a retired key); after that,
   requests get `503` until the keys can be fetched again. If you set
   `public_paths` in the manifest, yarr still refuses those requests, because
   they carry no identity.
-- **can pin its own hostnames.** Outpost doesn't tell a service the name it is
-  served at, so by default the token's audience is checked against the
-  request's `Host`. That stops a process holding no token, but not a sibling
-  service replaying one the gateway handed it (each lasts 60 seconds) with its
-  own name as `Host`. Set `$YARR_OUTPOST_HOSTS` to the names yarr is served at,
-  comma-separated (`yarr.tail.ts.net,yarr-1.tail.ts.net`), and a token for any
-  other host is refused.
+- **checks which service the token is for.** The gateway signs the token for
+  every service with the same keys, so a valid signature alone would let a
+  sibling service replay the token the gateway handed it (each lasts 60
+  seconds) at yarr's port. The `svc` check stops that: a token minted for
+  another service, or naming none, gets `401`. The token's `aud`, the host the
+  request came to, is not compared with the request's `Host`, which the caller
+  chooses and so proves nothing, and needn't be: yarr can't know every name
+  it is served at (Tailscale renames a node whose name is taken), which is
+  why `svc` is there. `$YARR_OUTPOST_HOSTS`, if you set it to a
+  comma-separated list of names (`yarr.tail.ts.net,yarr-1.tail.ts.net`), adds
+  a check that `aud` is one of them on top of `svc`; a rename then locks you
+  out until you add the new name, so most setups should leave it unset.
 - **refuses cross-origin writes.** Every app behind one gateway shares a site,
   and the gateway adds your identity to whatever reaches it, so a page on a
   sibling app could otherwise change yarr's state as you. Any request other
@@ -124,7 +141,15 @@ every request has been signed in before it arrives. yarr then:
   `Host` or `X-Forwarded-Host`, both of which the gateway sets to yarr's own
   name, so a renamed node (`yarr-1`) still works.
 - **offers Outpost's sign-out.** The ⋯ menu gains "Sign out of Outpost", a
-  same-origin `POST` to `/.outpost/logout`, which ends the whole Outpost login.
+  same-origin `POST` to the `sign_out.url` in `/.outpost/frame.json`
+  (`/.outpost/logout` when the frame can't be read), which ends the whole
+  Outpost login. Above it the menu names who is signed in.
+- **links home to the portal** (spec §18, "Linking back to the portal"). The
+  page reads `/.outpost/frame.json` and puts a link to `portal.url`, labelled
+  with `portal.name`, at the start of the sidebar's bar; on a phone yarr's
+  name stands beside it and the rest stays in the ⋯ menu. With no frame (the
+  gateway off, a 404, or a portal URL that isn't http(s)) there is no link,
+  and with `user` and `sign_out` null there is no user and no sign-out.
 
 yarr checks that `X-Outpost-Identity` is valid but ignores who it names: it
 is a single-user app, so who is calling changes nothing. Its session cookie is named `auth`, clear of the gateway's
@@ -132,6 +157,75 @@ is a single-user app, so who is calling changes nothing. Its session cookie is n
 
 Without the gateway none of this applies: yarr's own login works as before,
 and with no login set, tailnet membership is the boundary.
+
+## the Outpost theme
+
+Spec §18. Behind the gateway, Settings > Theme gains an **Outpost** choice beside Auto, Light and
+Dark. A reader who has never saved a theme gets it by default behind the
+gateway, so yarr matches the portal from the start; any saved choice, an
+explicit Auto included, is kept.
+
+- **The stylesheet is linked only behind the gateway.** `index.html` links
+  `/.outpost/theme.css` only when `OUTPOST_AUTH=gateway`. Without the gateway
+  there is nothing at that path, and yarr makes no request for it.
+- **It is gated on `[data-outpost]`.** Every mapping in `app.css` is keyed on
+  `body[data-outpost]`. yarr sets that attribute only when the Outpost theme
+  is chosen *and* its tokens are actually on the page (`--op-bg` is set),
+  both before first paint and on every theme change. With the gateway off,
+  the stylesheet unreachable, or the offline shell showing, the attribute is
+  absent and yarr looks exactly as it does without Outpost. Settings says
+  so when Outpost is chosen but not served.
+- **The rendition comes from `color-scheme`.** yarr reads the computed
+  `color-scheme` on `:root` that the stylesheet sets. `dark` or `light` is the
+  rendition in force. `light dark` means the mode is `auto`, so yarr follows
+  `prefers-color-scheme` and switches when the device does. The body's
+  `theme-light`/`theme-dark` class names the result, so derivations that
+  depend on the scheme (tint strength, shadows) follow it, and the browser's
+  `theme-color` takes `--op-bg`.
+- **The theme wins.** The theme sets the palette, `--op-font-sans` and
+  `--op-font-mono`, and `--op-radius`. The list and reader sit on `--op-bg`,
+  and the sidebar and dialogs on `--op-surface`. The primary action is ink
+  (`--op-text` with an `--op-bg` label). Focus, the caret and the selection
+  take `--op-focus`. Errors take `--op-danger-ink`. The filing colour gives
+  way to `--op-accent`. Key caps are `--op-surface-raised` with `--op-text`,
+  and the Instapaper pill takes the accent. The offline strip is `--op-warn`
+  with an `--op-bg` label, which clears AA in every preset. The reading font
+  under the theme is kept separately from the one for yarr's own themes.
+- **Borders, shadows, focus, motion and icons** come from the theme too,
+  mapped in `app.css` under the same gate. Rules and a floating layer's
+  rim take `--op-border-width`; a control's or field's edge never drops
+  under 1px. A raised control takes `--op-shadow-1`; the menus, the dialogs
+  and the palette take `--op-shadow-2` on a rim in `--op-layer-edge` (the
+  rule on an older Outpost), so they stand
+  off in a flat theme. The dialog scrim is `--op-overlay`. Focus is an
+  outline of `--op-focus-width` offset by `--op-focus-offset` (inset where a
+  container would crop it, and kept to the room a toolbar has). Hovers take
+  `--op-duration-fast`, things entering and leaving `--op-duration`, both on
+  `--op-ease`. Icons are sized by `--op-icon-size` and stroked with
+  `--op-icon-stroke`, `--op-icon-join` and `--op-icon-cap`. A theme without
+  these tokens leaves each at yarr's own value.
+- **Left unmapped.** The toast, the swipe-undo pill and the sync chip stay
+  yarr's near-black in every theme, because their contrast is measured
+  against yarr's own values. The one exception is the sync chip's focus
+  ring, which takes `--op-focus` (it clears 3:1 on the chip in every
+  preset). The triage card's swipe keeps yarr's own timing, since its
+  script waits that long before moving on, and the filled star and dot
+  stay filled: they mark state (starred, unread), not an action.
+- **Reduced motion.** Besides the theme's durations going to 0ms, yarr's
+  own keyframes stop under `prefers-reduced-motion: reduce` (or Settings >
+  Motion: Reduced), and keyboard scrolling in the reader jumps instead of
+  gliding.
+
+## what doesn't apply
+
+- **§15 AI models and §17 push notifications.** yarr doesn't use either, and
+  ignores `OUTPOST_AI_URL` / `OUTPOST_AI_TOKEN` if they are set.
+- **Webhooks.** yarr receives none, so it has nothing to put on a public path
+  and no signatures to verify.
+- **Making `/fever` public doesn't open it.** A request on a `public_paths`
+  entry carries no identity token, and behind the gateway yarr refuses every
+  request without one (`401`), Fever included. Listing `/fever` there gets a
+  Fever client nothing.
 
 ## secrets
 

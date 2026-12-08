@@ -185,12 +185,13 @@ var ttsEngine = (function() {
   }
 })()
 
-// Theme preference is one of auto/light/dark (persisted as theme_name).
-// 'auto' follows the OS; legacy values map night -> dark, sepia -> light.
+// Theme preference is one of auto/light/dark/outpost (persisted as
+// theme_name). 'auto' follows the OS; 'outpost' wears the theme Outpost's
+// gateway serves; legacy values map night -> dark, sepia -> light.
 function normalizeThemePref(pref) {
   if (pref === 'night') return 'dark'
   if (pref === 'sepia') return 'light'
-  if (pref === 'light' || pref === 'dark' || pref === 'auto') return pref
+  if (pref === 'light' || pref === 'dark' || pref === 'auto' || pref === 'outpost') return pref
   return 'auto'
 }
 
@@ -208,9 +209,41 @@ function systemTheme() {
   return dark ? 'dark' : 'light'
 }
 
-// Resolve a preference to a concrete theme (auto -> the OS theme).
+// The scheme Outpost's /.outpost/theme.css resolved to, or '' when its tokens
+// aren't there: the gateway is off, or this is the offline shell. It sets
+// color-scheme on :root beside them. One keyword is the rendition in force;
+// two ("light dark", the operator's mode is auto) say only that the theme
+// follows the device, so the device decides, as the theme's own media query
+// did when it picked the tokens. index.html repeats this pre-paint.
+function outpostTheme() {
+  var root = getComputedStyle(document.documentElement)
+  if (!root.getPropertyValue('--op-bg').trim()) return ''
+  var scheme = root.colorScheme.trim().split(/\s+/)
+  if (scheme.length === 1 && (scheme[0] === 'dark' || scheme[0] === 'light')) return scheme[0]
+  return systemTheme()
+}
+
+// Whether Outpost's theme is being served to this page at all.
+function outpostServed() {
+  return !!getComputedStyle(document.documentElement).getPropertyValue('--op-bg').trim()
+}
+
+// Resolve a preference to a concrete theme (auto -> the OS theme; outpost ->
+// the theme's own scheme, or the OS one when there is no theme).
 function resolveTheme(pref) {
+  if (pref === 'outpost') return outpostTheme() || systemTheme()
   return pref === 'auto' ? systemTheme() : pref
+}
+
+// Put a preference on <body>: the resolved scheme as its class, and
+// data-outpost, which maps app.css onto the theme's tokens, only while the
+// Outpost theme is both chosen and served (index.html does the same pre-paint).
+function applyTheme(pref) {
+  var resolved = resolveTheme(pref)
+  document.body.classList.value = 'theme-' + resolved
+  if (pref === 'outpost' && outpostServed()) document.body.setAttribute('data-outpost', '')
+  else document.body.removeAttribute('data-outpost')
+  return resolved
 }
 
 // Articles (and readability output) often open with their own title as a
@@ -590,6 +623,32 @@ function plainFetchError(err) {
   return m ? m[1] : e
 }
 
+// Outpost's frame (service spec, "Linking back to the portal"): the portal to
+// link home to, who is signed in, and where sign-out posts. The gateway
+// serves it on yarr's own host; anything unusable reads as no frame, so the
+// page shows no way home rather than guess one.
+function readFrame(f) {
+  if (!f || typeof f !== 'object' || !f.portal || typeof f.portal !== 'object') return null
+  var home
+  try { home = new URL(f.portal.url) } catch (e) { return null }
+  if (home.protocol !== 'https:' && home.protocol !== 'http:') return null
+  var frame = {
+    portalURL: home.href,
+    portalName: String(f.portal.name || '').trim() || 'Apps',
+    user: '',
+    signOut: '',
+  }
+  if (f.user && f.user.username) frame.user = String(f.user.name || '').trim() || String(f.user.username)
+  // sign-out is a same-origin form post; any other target is ignored
+  if (f.sign_out && f.sign_out.url) {
+    try {
+      var out = new URL(f.sign_out.url, location.href)
+      if (out.origin === location.origin) frame.signOut = out.pathname + out.search
+    } catch (e) {}
+  }
+  return frame
+}
+
 function rootComponent() { return {
   created: function() {
     // Consume the PWA shortcut param: clean it from the URL so a reload doesn't
@@ -612,6 +671,14 @@ function rootComponent() { return {
     })
     this.loadFilters()
     this.updateMetaTheme(resolveTheme(this.theme.name))
+    // Only the gateway serves the frame; without it there is no portal.
+    if (this.gateway) {
+      var self = this
+      fetch('/.outpost/frame.json', {credentials: 'same-origin', cache: 'no-store', headers: {'Accept': 'application/json'}})
+        .then(function(res) { return res.ok ? res.json() : null })
+        .then(function(f) { self.frame = readFrame(f) })
+        .catch(function() { self.frame = null })
+    }
     // Cmd/Ctrl+K opens the command palette from anywhere (key.js ignores
     // modifier chords, so this needs its own listener).
     document.addEventListener('keydown', function(e) {
@@ -623,10 +690,8 @@ function rootComponent() { return {
     // when following the OS, react to OS theme changes live
     if (window.matchMedia) {
       window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function() {
-        if (vm.theme.name !== 'auto') return
-        var resolved = systemTheme()
-        vm.updateMetaTheme(resolved)
-        document.body.classList.value = 'theme-' + resolved
+        if (vm.theme.name !== 'auto' && vm.theme.name !== 'outpost') return
+        vm.updateMetaTheme(applyTheme(vm.theme.name))
       })
     }
   },
@@ -714,6 +779,10 @@ function rootComponent() { return {
         // 'auto' follows the OS; legacy night -> dark, sepia -> light
         'name': normalizeThemePref(s.theme_name),
         'font': s.theme_font,
+        // the reading font under the Outpost theme, kept apart so the
+        // theme's own face is the default there ('' is sans, which the theme
+        // sets) and yarr's own themes keep theme_font
+        'fontOutpost': s.theme_font_outpost || '',
         'size': clampThemeSize(s.theme_size),
         'accent': s.theme_accent || 'blue',
         'density': s.theme_density || 'comfortable',
@@ -726,6 +795,11 @@ function rootComponent() { return {
       'refreshRate': s.refresh_rate,
       'authenticated': app.authenticated,
       'gateway': !!app.gateway,
+      // Outpost's frame.json, read (readFrame): null outside Outpost
+      'frame': null,
+      // whether Outpost's theme reached this page (stylesheets load before
+      // this script runs, so it is settled by now)
+      'outpostServed': outpostServed(),
       'version': app.version || '',
       'feed_errors': {},
 
@@ -769,6 +843,20 @@ function rootComponent() { return {
   computed: {
     ttsSupported: function() {
       return ttsEngine.supported
+    },
+    // Outpost is offered only behind its gateway, which serves the theme; a
+    // saved 'outpost' stays listed elsewhere so the choice isn't hidden.
+    // Where "Sign out of Outpost" posts: the frame's sign_out, none when the
+    // frame says nobody is signed in, and the gateway's usual path when the
+    // frame couldn't be read.
+    outpostSignOut: function() {
+      if (this.frame) return this.frame.signOut
+      return this.gateway ? '/.outpost/logout' : ''
+    },
+    themeChoices: function() {
+      var choices = ['auto', 'light', 'dark']
+      if (this.gateway || this.theme.name === 'outpost') choices.push('outpost')
+      return choices
     },
     // Responsive layout classes for the #app container. These drive the mobile
     // single-column view (app.css @media max-width): feed list -> article list
@@ -986,9 +1074,18 @@ function rootComponent() { return {
       return this.instapaperTokenEnv || this.instapaperTokenSet ||
         (!!this.instapaperUsername && this.instapaperPasswordSet)
     },
+    // In triage a plain toast docks in the action line, where the swipe undo
+    // sits, instead of floating over Star, Listen and the legend. It takes
+    // the slot while it shows; an undo waiting there steps aside, paused.
+    // Over a dialog or the palette it floats as usual, above them.
+    toastDocked: function() {
+      return !!(this.toast && this.cardMode && this.currentCard &&
+        !this.settings && !this.promptModal && !this.paletteOpen)
+    },
     // the persistent live region's text: whichever toast is showing
     liveStatus: function() {
       if (this.feedUndo) return this.feedUndo.label + '. Press u to undo.'
+      if (this.toastDocked) return this.toast.text
       if (this.cardUndo) return this.cardUndoLabel
       return this.toast ? this.toast.text : ''
     },
@@ -1055,9 +1152,18 @@ function rootComponent() { return {
       if (!m) return 0
       return this.unreadCountForFeeds(m.feed ? [m.feed] : this.folderFeeds(m.folder))
     },
+    // The Outpost theme is on: chosen, and its tokens are served.
+    outpostActive: function() {
+      return this.theme.name === 'outpost' && this.outpostServed
+    },
+    // the reader's chosen font: under the Outpost theme its own setting,
+    // which defaults to the theme's face
+    readingFont: function() {
+      return this.outpostActive ? this.theme.fontOutpost : this.theme.font
+    },
     // the reader's chosen font, shared by the open slip and the triage card
     readingFontClass: function() {
-      return {'font-serif': this.theme.font == 'serif', 'font-monospace': this.theme.font == 'monospace'}
+      return {'font-serif': this.readingFont == 'serif', 'font-monospace': this.readingFont == 'monospace'}
     },
     cardExcerpt: function() {
       if (!this.currentCard || !this.currentCard.content) return ''
@@ -1167,6 +1273,11 @@ function rootComponent() { return {
     },
   },
   watch: {
+    // the undo hidden under a docked toast keeps its full window for after
+    'toastDocked': function(docked) {
+      if (docked) this.pauseCardUndo()
+      else this.resumeCardUndo()
+    },
     'appLayoutClasses': {
       immediate: true,
       handler: function(classes) {
@@ -1178,15 +1289,14 @@ function rootComponent() { return {
     'theme': {
       deep: true,
       handler: function(theme) {
-        var resolved = resolveTheme(theme.name)
-        this.updateMetaTheme(resolved)
-        document.body.classList.value = 'theme-' + resolved
+        this.updateMetaTheme(applyTheme(theme.name))
         document.body.dataset.accent = theme.accent
         document.body.dataset.density = theme.density
         document.body.dataset.motion = theme.motion
         api.settings.update({
           theme_name: theme.name,
           theme_font: theme.font,
+          theme_font_outpost: theme.fontOutpost,
           theme_size: theme.size,
           theme_accent: theme.accent,
           theme_density: theme.density,
@@ -1396,8 +1506,15 @@ function rootComponent() { return {
     },
   },
   methods: {
+    setReadingFont: function(font) {
+      if (this.outpostActive) this.theme.fontOutpost = font
+      else this.theme.font = font
+    },
     updateMetaTheme: function(theme) {
-      document.querySelector("meta[name='theme-color']").content = this.themeColors[theme] || this.themeColors.light
+      // under the Outpost theme the chrome matches its ground
+      var outpost = document.body.hasAttribute('data-outpost') &&
+        getComputedStyle(document.documentElement).getPropertyValue('--op-bg').trim()
+      document.querySelector("meta[name='theme-color']").content = outpost || this.themeColors[theme] || this.themeColors.light
     },
     // Estimated reading time for an item (see readingMinutes). Template helper.
     readingTime: function(item) {
@@ -1548,6 +1665,7 @@ function rootComponent() { return {
         {group: 'App', label: 'Theme: Light',               enabled: this.theme.name !== 'light', run: function() { vm.theme.name = 'light' }},
         {group: 'App', label: 'Theme: Dark',                enabled: this.theme.name !== 'dark', run: function() { vm.theme.name = 'dark' }},
         {group: 'App', label: 'Theme: Auto (system)',       enabled: this.theme.name !== 'auto', run: function() { vm.theme.name = 'auto' }},
+        {group: 'App', label: 'Theme: Outpost (match portal)', enabled: this.gateway && this.outpostServed && this.theme.name !== 'outpost', run: function() { vm.theme.name = 'outpost' }},
         {group: 'App', label: 'Settings',                   run: function() { vm.showSettings('settings') }},
         {group: 'App', label: 'Feed health',                run: function() { vm.showFeedHealth() }},
         {group: 'App', label: 'Keyboard shortcuts',         hint: '?', run: S.showShortcuts},
@@ -3002,9 +3120,12 @@ if ('serviceWorker' in navigator) {
 
   var indicator = document.createElement('div')
   indicator.className = 'pull-to-refresh'
+  var puck = document.createElement('div')
+  puck.className = 'pull-to-refresh-puck'
   var spinner = document.createElement('div')
   spinner.className = 'pull-to-refresh-spinner'
-  indicator.appendChild(spinner)
+  puck.appendChild(spinner)
+  indicator.appendChild(puck)
   scroll.parentNode.insertBefore(indicator, scroll)
 
   var startY = 0
@@ -3015,15 +3136,17 @@ if ('serviceWorker' in navigator) {
     if (scroll.scrollTop === 0 && e.touches.length === 1) {
       startY = e.touches[0].clientY
       pulling = true
+      indicator.classList.add('pulling')  // track the finger, no easing
     }
   }, {passive: true})
 
   scroll.addEventListener('touchmove', function(e) {
     if (!pulling) return
     var dy = e.touches[0].clientY - startY
-    if (dy < 0) { pulling = false; return }
+    if (dy < 0) { release(); return }
     var progress = Math.min(dy / threshold, 1)
-    indicator.style.height = (progress * 40) + 'px'
+    // slide from tucked above the list (-40px) to 12px into it
+    indicator.style.transform = 'translateY(' + (progress * 52 - 40) + 'px)'
     indicator.style.opacity = progress
     if (progress >= 1) {
       indicator.classList.add('ready')
@@ -3032,17 +3155,23 @@ if ('serviceWorker' in navigator) {
     }
   }, {passive: true})
 
+  // back to the stylesheet's tucked-away state, eased
+  function release() {
+    pulling = false
+    indicator.classList.remove('pulling', 'ready')
+    indicator.style.transform = ''
+    indicator.style.opacity = ''
+  }
+
   scroll.addEventListener('touchend', function() {
     if (!pulling) return
-    pulling = false
     var wasReady = indicator.classList.contains('ready')
-    indicator.classList.remove('ready')
-    indicator.style.height = '0'
-    indicator.style.opacity = '0'
+    release()
     if (wasReady && !vm.loading.feeds) {
       api.feeds.refresh().then(function() {
         vm.refreshStats()
       })
     }
   })
+  scroll.addEventListener('touchcancel', function() { if (pulling) release() })
 })();
