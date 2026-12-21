@@ -12,37 +12,37 @@
       "merged": 0,
       "closed_unmerged": 0,
       "rate": null,
-      "last_updated": "2026-12-14"
+      "last_updated": "2026-12-21"
     },
     "storage": {
       "merged": 0,
       "closed_unmerged": 0,
       "rate": null,
-      "last_updated": "2026-12-14"
+      "last_updated": "2026-12-21"
     },
     "server-handlers": {
       "merged": 1,
       "closed_unmerged": 0,
       "rate": null,
-      "last_updated": "2026-12-14"
+      "last_updated": "2026-12-21"
     },
     "ui-assets": {
-      "merged": 8,
+      "merged": 5,
       "closed_unmerged": 0,
       "rate": 1,
-      "last_updated": "2026-12-14"
+      "last_updated": "2026-12-21"
     },
     "ci-build": {
       "merged": 2,
       "closed_unmerged": 0,
       "rate": null,
-      "last_updated": "2026-12-14"
+      "last_updated": "2026-12-21"
     },
     "docs": {
       "merged": 1,
       "closed_unmerged": 0,
       "rate": null,
-      "last_updated": "2026-12-14"
+      "last_updated": "2026-12-21"
     }
   }
 }
